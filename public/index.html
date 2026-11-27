@@ -5,46 +5,141 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Avaliación EF</title>
   <style>
-    :root { --fondo: #f4f6f8; --texto: #1d2a35; --suave: #5b6b78; --ok: #1f7a4d; --erro: #b3261e; --tarxeta: #ffffff; }
-    @media (prefers-color-scheme: dark) {
-      :root { --fondo: #131a20; --texto: #e6edf3; --suave: #9aa8b4; --ok: #5cc48d; --erro: #f2867f; --tarxeta: #1c252d; }
+    :root {
+      --fondo: #f3f5f7; --tarxeta: #ffffff; --texto: #17232d; --suave: #5b6b78;
+      --borde: #dde3e8; --acento: #1f6f8b; --acento-suave: #e3f0f5; --ok: #1f7a4d; --erro: #b3261e;
     }
-    body { margin: 0; font-family: system-ui, sans-serif; background: var(--fondo); color: var(--texto); }
-    main { max-width: 560px; margin: 0 auto; padding: 32px 16px; }
-    h1 { margin: 0 0 4px; font-size: 1.6rem; }
-    p { color: var(--suave); margin: 0 0 24px; }
-    .tarxeta { background: var(--tarxeta); border-radius: 12px; padding: 16px; }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --fondo: #11181e; --tarxeta: #1a232b; --texto: #e6edf3; --suave: #9aa8b4;
+        --borde: #2a3640; --acento: #5fb3d1; --acento-suave: #1d3541; --ok: #5cc48d; --erro: #f2867f;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--fondo); color: var(--texto); }
+    main { max-width: 640px; margin: 0 auto; padding: 24px 16px 32px; }
+    header h1 { margin: 0; font-size: 1.5rem; }
+    header p { margin: 4px 0 20px; color: var(--suave); }
+    .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 380px) { .menu { grid-template-columns: 1fr; } }
+    .boton {
+      display: flex; flex-direction: column; gap: 6px; min-height: 120px; padding: 16px;
+      background: var(--tarxeta); border: 1px solid var(--borde); border-radius: 14px;
+      color: var(--texto); text-decoration: none; transition: border-color .15s, transform .15s;
+    }
+    .boton:hover, .boton:focus-visible { border-color: var(--acento); transform: translateY(-1px); outline: none; }
+    .boton .icona { font-size: 1.8rem; line-height: 1; }
+    .boton strong { font-size: 1.05rem; }
+    .boton span { color: var(--suave); font-size: .9rem; }
+    .boton.principal { background: var(--acento-suave); border-color: var(--acento); }
+    .seccion { background: var(--tarxeta); border: 1px solid var(--borde); border-radius: 14px; padding: 20px; }
+    .seccion h2 { margin: 0 0 8px; }
+    .seccion p { color: var(--suave); }
+    .volver { display: inline-block; margin-bottom: 16px; color: var(--acento); text-decoration: none; font-weight: 600; }
+    .pe { margin-top: 24px; font-size: .85rem; color: var(--suave); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .ok { color: var(--ok); } .erro { color: var(--erro); }
-    small { display: block; margin-top: 24px; color: var(--suave); }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
   <main>
-    <h1>Avaliación diaria de Educación Física</h1>
-    <p>Grupo 30 · Versión 1</p>
-    <div class="tarxeta" id="estado">Comprobando a conexión cos datos…</div>
-    <small>Páxina de proba: serve para comprobar que GitHub, Cloudflare e Supabase están unidos.</small>
+    <header>
+      <h1>Avaliación diaria de Educación Física</h1>
+      <p>Que imos facer hoxe?</p>
+    </header>
+
+    <!-- PANTALLA DE MENÚ -->
+    <nav class="menu" id="menu" aria-label="Menú principal">
+      <a class="boton principal" href="#clase">
+        <div class="icona">📋</div>
+        <strong>Clase de hoxe</strong>
+        <span>Pasar lista e avaliar os 7 ítems diarios</span>
+      </a>
+      <a class="boton principal" href="#probas-dia">
+        <div class="icona">⏱️</div>
+        <strong>Día de probas</strong>
+        <span>Rexistrar marcas e intentos</span>
+      </a>
+      <a class="boton" href="#notas">
+        <div class="icona">📊</div>
+        <strong>Notas</strong>
+        <span>Nota de cada trimestre e nota final</span>
+      </a>
+      <a class="boton" href="#alumnado">
+        <div class="icona">👥</div>
+        <strong>Alumnado</strong>
+        <span>Alumnos e grupos de cada curso</span>
+      </a>
+      <a class="boton" href="#probas">
+        <div class="icona">🏃</div>
+        <strong>Probas e baremos</strong>
+        <span>Que se mide, como e que nota dá</span>
+      </a>
+      <a class="boton" href="#curso">
+        <div class="icona">📅</div>
+        <strong>Curso e trimestres</strong>
+        <span>Datas, pesos e porcentaxes</span>
+      </a>
+    </nav>
+
+    <!-- PANTALLA DE CADA SECCIÓN (de momento en construción) -->
+    <section id="pantalla" hidden>
+      <a class="volver" href="#">← Volver ao menú</a>
+      <div class="seccion">
+        <h2 id="pantalla-titulo"></h2>
+        <p id="pantalla-texto"></p>
+        <p><em>En construción.</em></p>
+      </div>
+    </section>
+
+    <div class="pe">
+      <span>Grupo 30 · Versión 2</span>
+      <span id="estado">Comprobando a conexión cos datos…</span>
+    </div>
   </main>
+
   <script>
-    // Datos públicos do proxecto de Supabase. A chave "publishable" está feita para ir na app;
-    // o que protexe os datos do alumnado son as regras de seguridade (RLS) das táboas.
+    // ---------- Conexión con Supabase ----------
+    // A chave "publishable" está feita para ir na app; o que protexe os datos
+    // do alumnado son as regras de seguridade (RLS) das táboas.
     const SUPABASE_URL = "https://fzaqaocrtenfziyetsnd.supabase.co";
     const SUPABASE_KEY = "sb_publishable_wQvSuW0M8IRNYdIxkZhBIw_rf7f4-zu";
 
     const estado = document.getElementById("estado");
-    fetch(SUPABASE_URL + "/rest/v1/tipo_de_resultado?select=medida&limit=1", {
-      headers: { apikey: SUPABASE_KEY }
-    })
+    fetch(SUPABASE_URL + "/rest/v1/tipo_de_resultado?select=medida&limit=1", { headers: { apikey: SUPABASE_KEY } })
       .then(r => {
-        if (r.ok) {
-          estado.innerHTML = '<span class="ok">✅ Conectada a Supabase.</span> A app chega á base de datos e ás táboas.';
-        } else {
-          estado.innerHTML = '<span class="erro">❌ Supabase respondeu cun erro (' + r.status + ').</span>';
-        }
+        estado.innerHTML = r.ok
+          ? '<span class="ok">● Conectada a Supabase</span>'
+          : '<span class="erro">● Erro de Supabase (' + r.status + ')</span>';
       })
-      .catch(() => {
-        estado.innerHTML = '<span class="erro">❌ Non se puido chegar a Supabase.</span>';
-      });
+      .catch(() => { estado.innerHTML = '<span class="erro">● Sen conexión con Supabase</span>'; });
+
+    // ---------- Navegación entre pantallas ----------
+    // Cada botón do menú leva a unha pantalla; o texto di que táboas usará.
+    const pantallas = {
+      "clase":      ["📋 Clase de hoxe",     "Aquí o profe escollerá o grupo, pasará lista e avaliará a cada alumno nos 7 ítems. Usa as táboas CLASES DIARIAS, IMPARTE e ASISTEN A."],
+      "probas-dia": ["⏱️ Día de probas",     "Aquí o profe escollerá a proba e rexistrará a marca de cada intento. Usa a táboa REALIZAN."],
+      "notas":      ["📊 Notas",             "Aquí verase a nota de cada trimestre e a final, calculadas a partir das marcas, os baremos, os pesos e as porcentaxes. Usa AVALÍANSE, PERTENCEN A, CONTÉN e BAREMO."],
+      "alumnado":   ["👥 Alumnado",          "Aquí darase de alta o alumnado e asignarase a cada profe e grupo. Usa as táboas ALUMNOS e REXISTRA."],
+      "probas":     ["🏃 Probas e baremos",  "Aquí definiranse as probas, como se miden e a táboa de notas por idade e sexo. Usa PROBAS, TIPO DE RESULTADO e BAREMO."],
+      "curso":      ["📅 Curso e trimestres", "Aquí prepararase o curso: datas dos trimestres, peso de cada proba e de cada trimestre. Usa TRIMESTRE, AVALIACIÓN, PERTENCEN A e CONTÉN."]
+    };
+
+    const menu = document.getElementById("menu");
+    const pantalla = document.getElementById("pantalla");
+    function mostrar() {
+      const id = location.hash.slice(1);
+      const datos = pantallas[id];
+      menu.hidden = !!datos;
+      pantalla.hidden = !datos;
+      if (datos) {
+        document.getElementById("pantalla-titulo").textContent = datos[0];
+        document.getElementById("pantalla-texto").textContent = datos[1];
+      }
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener("hashchange", mostrar);
+    mostrar();
   </script>
 </body>
 </html>
