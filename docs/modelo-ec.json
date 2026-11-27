@@ -1,0 +1,438 @@
+{
+  "entidades": [
+    {
+      "id": "e1",
+      "nombre": "TIPO DE RESULTADO",
+      "atributos": [
+        "Medida",
+        "Unidade",
+        "Mellor resultado"
+      ],
+      "clave": [
+        "Medida"
+      ],
+      "x": 429,
+      "y": 50,
+      "foranea": []
+    },
+    {
+      "id": "e2",
+      "nombre": "PROBAS",
+      "atributos": [
+        "Nome proba",
+        "Tipo",
+        "Intentos permitidos",
+        "Marca que conta",
+        "Medida"
+      ],
+      "clave": [
+        "Nome proba"
+      ],
+      "x": 361,
+      "y": 284,
+      "foranea": [
+        "Medida"
+      ]
+    },
+    {
+      "id": "e3",
+      "nombre": "BAREMO",
+      "atributos": [
+        "Idade",
+        "Sexo",
+        "Nota",
+        "Marca necesaria",
+        "Nome proba"
+      ],
+      "clave": [
+        "Idade",
+        "Sexo",
+        "Nota",
+        "Nome proba"
+      ],
+      "x": 115,
+      "y": 368,
+      "foranea": [
+        "Nome proba"
+      ]
+    },
+    {
+      "id": "e4",
+      "nombre": "ALUMNOS",
+      "atributos": [
+        "DNI / Nº de expediente",
+        "Nome e apelidos",
+        "Data de nacemento",
+        "Correo",
+        "Nº de teléfono",
+        "Enderezo",
+        "Sexo"
+      ],
+      "clave": [
+        "DNI / Nº de expediente"
+      ],
+      "x": 829,
+      "y": 303,
+      "foranea": []
+    },
+    {
+      "id": "e5",
+      "nombre": "PROFESOR",
+      "atributos": [
+        "Nome",
+        "DNI",
+        "Correo",
+        "Data de nacemento",
+        "Nº de teléfono"
+      ],
+      "clave": [
+        "DNI"
+      ],
+      "x": 1059,
+      "y": 50,
+      "foranea": []
+    },
+    {
+      "id": "e6",
+      "nombre": "CLASES DIARIAS",
+      "atributos": [
+        "Data e hora",
+        "Grupo",
+        "Obxectivo",
+        "Lugar"
+      ],
+      "clave": [
+        "Data e hora",
+        "Grupo"
+      ],
+      "x": 1332,
+      "y": 278,
+      "foranea": []
+    },
+    {
+      "id": "e7",
+      "nombre": "TRIMESTRE",
+      "atributos": [
+        "Curso académico",
+        "Número",
+        "Data inicio",
+        "Data fin"
+      ],
+      "clave": [
+        "Curso académico",
+        "Número"
+      ],
+      "x": 1329,
+      "y": 599,
+      "foranea": []
+    },
+    {
+      "id": "e8",
+      "nombre": "AVALIACIÓN",
+      "atributos": [
+        "Curso académico",
+        "Curso",
+        "Data avaliación final"
+      ],
+      "clave": [
+        "Curso académico",
+        "Curso"
+      ],
+      "x": 279,
+      "y": 825,
+      "foranea": []
+    }
+  ],
+  "correspondencias": [
+    {
+      "id": "r1",
+      "nombre": "MÍDESE EN",
+      "atributos": [],
+      "x": 263,
+      "y": 158,
+      "conexiones": [
+        {
+          "entidad": "e1",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "e2",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ],
+      "clave": [],
+      "foranea": []
+    },
+    {
+      "id": "r2",
+      "nombre": "PUNTÚASE CON",
+      "atributos": [],
+      "x": 115,
+      "y": 248,
+      "conexiones": [
+        {
+          "entidad": "e2",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "e3",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ],
+      "clave": [],
+      "foranea": []
+    },
+    {
+      "id": "r3",
+      "nombre": "REALIZAN",
+      "atributos": [
+        "Marca",
+        "Data",
+        "Nº de intento",
+        "Nome proba",
+        "DNI / Nº de expediente"
+      ],
+      "x": 600,
+      "y": 284,
+      "conexiones": [
+        {
+          "entidad": "e2",
+          "cardinalidad": "N",
+          "obligatoria": false
+        },
+        {
+          "entidad": "e4",
+          "cardinalidad": "M",
+          "obligatoria": false
+        }
+      ],
+      "clave": [
+        "Data",
+        "Nº de intento",
+        "Nome proba",
+        "DNI / Nº de expediente"
+      ],
+      "foranea": [
+        "Nome proba",
+        "DNI / Nº de expediente"
+      ]
+    },
+    {
+      "id": "r4",
+      "nombre": "REXISTRA",
+      "atributos": [
+        "Curso académico",
+        "Grupo",
+        "DNI profe",
+        "DNI / Nº de expediente"
+      ],
+      "x": 783,
+      "y": 50,
+      "conexiones": [
+        {
+          "entidad": "e5",
+          "cardinalidad": "N",
+          "obligatoria": true
+        },
+        {
+          "entidad": "e4",
+          "cardinalidad": "M",
+          "obligatoria": true
+        }
+      ],
+      "clave": [
+        "Curso académico",
+        "DNI profe",
+        "DNI / Nº de expediente"
+      ],
+      "foranea": [
+        "DNI profe",
+        "DNI / Nº de expediente"
+      ]
+    },
+    {
+      "id": "r5",
+      "nombre": "IMPARTE",
+      "atributos": [
+        "DNI profe",
+        "Data e hora",
+        "Grupo",
+        "Función"
+      ],
+      "x": 1330,
+      "y": 50,
+      "conexiones": [
+        {
+          "entidad": "e5",
+          "cardinalidad": "M",
+          "obligatoria": true
+        },
+        {
+          "entidad": "e6",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ],
+      "clave": [
+        "DNI profe",
+        "Data e hora",
+        "Grupo"
+      ],
+      "foranea": [
+        "DNI profe",
+        "Data e hora",
+        "Grupo"
+      ]
+    },
+    {
+      "id": "r6",
+      "nombre": "ASISTEN A",
+      "atributos": [
+        "DNI / Nº de expediente",
+        "Data e hora",
+        "Grupo",
+        "Puntualidade",
+        "Roupa axeitada e hixiene",
+        "Participación e esforzo",
+        "Compañeirismo e xogo limpo",
+        "Coidado co material e instalacións",
+        "Respecto",
+        "Atención e cumprimento das explicacións"
+      ],
+      "x": 1067,
+      "y": 278,
+      "conexiones": [
+        {
+          "entidad": "e4",
+          "cardinalidad": "N",
+          "obligatoria": false
+        },
+        {
+          "entidad": "e6",
+          "cardinalidad": "M",
+          "obligatoria": true
+        }
+      ],
+      "clave": [
+        "DNI / Nº de expediente",
+        "Data e hora",
+        "Grupo"
+      ],
+      "foranea": [
+        "DNI / Nº de expediente",
+        "Data e hora",
+        "Grupo"
+      ]
+    },
+    {
+      "id": "r7",
+      "nombre": "AVALÍANSE",
+      "atributos": [
+        "DNI / Nº de expediente",
+        "Curso académico",
+        "Número",
+        "Porcentaxe probas físicas",
+        "Porcentaxe probas escritas",
+        "Porcentaxe avaliación diaria"
+      ],
+      "x": 959,
+      "y": 599,
+      "conexiones": [
+        {
+          "entidad": "e4",
+          "cardinalidad": "M",
+          "obligatoria": true
+        },
+        {
+          "entidad": "e7",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ],
+      "clave": [
+        "DNI / Nº de expediente",
+        "Curso académico",
+        "Número"
+      ],
+      "foranea": [
+        "DNI / Nº de expediente",
+        "Curso académico",
+        "Número"
+      ]
+    },
+    {
+      "id": "r8",
+      "nombre": "PERTENCEN A",
+      "atributos": [
+        "Nome proba",
+        "Curso académico",
+        "Curso",
+        "Peso probas",
+        "Trimestre"
+      ],
+      "x": 290,
+      "y": 553,
+      "conexiones": [
+        {
+          "entidad": "e2",
+          "cardinalidad": "N",
+          "obligatoria": true
+        },
+        {
+          "entidad": "e8",
+          "cardinalidad": "M",
+          "obligatoria": true
+        }
+      ],
+      "clave": [
+        "Nome proba",
+        "Curso académico",
+        "Curso",
+        "Trimestre"
+      ],
+      "foranea": [
+        "Nome proba",
+        "Curso académico",
+        "Curso"
+      ]
+    },
+    {
+      "id": "r9",
+      "nombre": "CONTÉN",
+      "atributos": [
+        "Curso académico",
+        "Número",
+        "Curso",
+        "Peso trimestre"
+      ],
+      "x": 1333,
+      "y": 825,
+      "conexiones": [
+        {
+          "entidad": "e8",
+          "cardinalidad": "M",
+          "obligatoria": true
+        },
+        {
+          "entidad": "e7",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ],
+      "clave": [
+        "Curso académico",
+        "Número",
+        "Curso"
+      ],
+      "foranea": [
+        "Curso académico",
+        "Número",
+        "Curso"
+      ]
+    }
+  ]
+}
