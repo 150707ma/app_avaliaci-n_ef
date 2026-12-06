@@ -1,5 +1,5 @@
 -- =====================================================================
--- DATOS DE EXEMPLO INVENTADOS para a presentación
+-- DATOS DE EXEMPLO INVENTADOS para a presentación (versión anterior ao cambio de CENTRO EDUCATIVO: xa están cargados e a migración 20261206233000 adaptounos)
 -- (nomes, DNI, correos e teléfonos ficticios; non son persoas reais)
 -- 1 profe · 25 alumnos/as en 2 grupos · 5 probas (4 físicas + 1 escrita)
 -- baremos · 3 trimestres · clases, asistencia e marcas do 1º trimestre
