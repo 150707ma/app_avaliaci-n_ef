@@ -10,7 +10,7 @@ de profesorado de EF (CAFD), e explicar **o porqué** de cada cambio.
 | Despregue | Cloudflare Workers `app-avaliaci-n-ef` → https://app-avaliaci-n-ef.oterodiazmaria0.workers.dev | Desprégase só con cada push a `main` (`wrangler.jsonc`) |
 | Datos | Supabase, proxecto `fzaqaocrtenfziyetsnd` (eu-west-1) | Cada cambio de táboas vai tamén en `supabase/migrations/` |
 
-Modelo E-C para o Editor E-R do profesor: `docs/modelo-ec.json` (16 táboas).
+Modelo E-C para o Editor E-R do profesor: `docs/modelo-ec.json` (17 táboas; imaxe en `docs/modelo-ec.png`).
 
 ## Regras de traballo (obrigatorias)
 1. **Antes de cada cambio en Supabase**: explicar que vai pasar e esperar un "si". Despois, gardar o SQL en

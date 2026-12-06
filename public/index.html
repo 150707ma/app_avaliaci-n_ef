@@ -85,7 +85,8 @@
     .eleccion button { border: 0; border-radius: 0; padding: 4px 7px; background: transparent; font-size: 1rem; opacity: .35; }
     .eleccion button.activo { opacity: 1; background: var(--acento-suave); }
     .faltou .items { display: none; }
-    .faltou .nome { color: var(--suave); text-decoration: line-through; }
+    button.marcado { background: var(--erro-suave); border-color: var(--erro); color: var(--erro); font-weight: 600; }
+    .faltou .nome > span { color: var(--suave); text-decoration: line-through; }
     input.marca { width: 90px; text-align: right; }
     input.pc { width: 70px; text-align: right; }
     .pasos { list-style: none; padding: 0; margin: 0; }
@@ -113,7 +114,7 @@
     <div id="contido"></div>
 
     <div class="pe">
-      <span>Grupo 30 · Versión 6</span>
+      <span>Grupo 30 · Versión 7</span>
       <span id="estado">Comprobando a conexión cos datos…</span>
     </div>
   </main>
@@ -164,6 +165,15 @@
     const { data, error } = await promesa;
     if (error) throw new Error(error.message);
     return data;
+  }
+  // Supabase devolve como moito 1000 filas por consulta: lemos por páxinas ata telas todas
+  async function todas(consulta) {
+    const out = [];
+    for (let de = 0; ; de += 1000) {
+      const r = await q(consulta().range(de, de + 999));
+      out.push(...r);
+      if (r.length < 1000) return out;
+    }
   }
   function erroEn(destino, e) { destino.innerHTML = aviso("erro", "Erro: " + e.message); }
   const opcions = (lista, sel) => lista.map(v => `<option ${v === sel ? "selected" : ""}>${esc(v)}</option>`).join("");
@@ -315,7 +325,7 @@
   // =====================================================================
   function pantallaMenu() {
     $("#subtitulo").textContent = `Ola, ${profeActual.nome.split(" ")[0]}${centroActual ? " · " + centroActual.nome : ""}. Que imos facer hoxe?`;
-    contido.innerHTML = `<div id="guia"></div>
+    contido.innerHTML = `<div id="guia"></div><div id="avisos"></div>
       <nav class="menu" aria-label="Menú principal">
         <a class="boton-menu principal" href="#clase"><div class="icona">📋</div><strong>Clase de hoxe</strong><span>Pasar lista e avaliar os 7 ítems diarios</span></a>
         <a class="boton-menu principal" href="#probas-dia"><div class="icona">⏱️</div><strong>Día de probas</strong><span>Rexistrar marcas e intentos</span></a>
@@ -326,6 +336,41 @@
         <a class="boton-menu" href="#curso"><div class="icona">📅</div><strong>Curso e trimestres</strong><span>Datas, pesos e porcentaxes</span></a>
       </nav>`;
     primeirosPasos();
+    avisosAlumnado();
+  }
+
+  // AVISOS: alumnado con 3 ou máis faltas sen xustificar ou coa avaliación diaria media por debaixo de 5 no trimestre actual
+  const AVISO_FALTAS = 3, AVISO_DIARIA = 5;
+  async function avisosAlumnado() {
+    const caixa = $("#avisos");
+    try {
+      const tri = await q(db.from("trimestre").select("*").eq("curso_academico", CURSO_ACADEMICO).lte("data_inicio", hoxe()).order("numero", { ascending: false }).limit(1));
+      if (!tri.length) return;
+      const t = tri[0], desde = t.data_inicio + "T00:00:00", ata = t.data_fin + "T23:59:59";
+      const meus = await q(db.from("rexistra").select("grupo, alumnos(*)").eq("curso_academico", CURSO_ACADEMICO).eq("dni_profe", profeActual.dni));
+      if (!meus.length) return;
+      const dnis = meus.map(r => r.alumnos.dni_expediente);
+      const [faltas, asis] = await Promise.all([
+        todas(() => db.from("faltan_a").select("dni_expediente").eq("tipo_de_falta", "Sen xustificar").gte("data_hora", desde).lte("data_hora", ata).in("dni_expediente", dnis)),
+        todas(() => db.from("asisten_a").select("*").gte("data_hora", desde).lte("data_hora", ata).in("dni_expediente", dnis))
+      ]);
+      const lista = meus.map(r => {
+        const a = r.alumnos, d = a.dni_expediente;
+        const nf = faltas.filter(f => f.dni_expediente === d).length;
+        const dias = asis.filter(x => x.dni_expediente === d);
+        const diaria = dias.length ? dias.reduce((s, x) => s + ITEMS.reduce((ss, [k]) => ss + x[k], 0), 0) / (dias.length * MAX_DIARIA) * 10 : null;
+        const motivos = [];
+        if (nf >= AVISO_FALTAS) motivos.push(`${nf} faltas sen xustificar`);
+        if (diaria != null && diaria < AVISO_DIARIA) motivos.push(`diaria ${fmtNum(diaria, 1)}`);
+        return { a, grupo: r.grupo, motivos, nf };
+      }).filter(x => x.motivos.length).sort((x, y) => x.grupo.localeCompare(y.grupo, "gl") || porApelidos(x.a, y.a));
+      if (!lista.length) { caixa.innerHTML = ""; return; }
+      caixa.innerHTML = `<div class="caixa"><details>
+        <summary><strong>⚠️ Avisos (${lista.length})</strong> · ${t.numero}º trimestre: ${AVISO_FALTAS} ou máis faltas sen xustificar ou avaliación diaria por debaixo de ${AVISO_DIARIA}</summary>
+        <div class="tabla-envoltorio" style="margin-top:10px"><table><thead><tr><th>Grupo</th><th>Apelidos, Nome</th><th>Motivo</th></tr></thead>
+        <tbody>${lista.map(x => `<tr><td>${esc(x.grupo)}</td><td>${esc(nomeLista(x.a))}</td><td><span class="erro">${esc(x.motivos.join(" · "))}</span></td></tr>`).join("")}</tbody></table></div>
+      </details></div>`;
+    } catch (e) { caixa.innerHTML = ""; }
   }
 
   // =====================================================================
@@ -854,49 +899,68 @@
     } catch (e) { erroEn(corpo, e); }
   }
 
+  // Cada alumno nunha clase: presente (practica normal, lesionado/a ou exento/a) → ASISTEN A;
+  // ou falta (xustificada ou sen xustificar) → FALTAN A. Nunca nos dous sitios.
+  const ESTADOS = [
+    { id: "Normal", txt: "Presente ✓", presente: true }, { id: "Lesionado/a", txt: "Lesionado/a 🩹", presente: true },
+    { id: "Exento/a", txt: "Exento/a 📋", presente: true }, { id: "Xustificada", txt: "Falta xustificada", presente: false },
+    { id: "Sen xustificar", txt: "Falta sen xustificar ✗", presente: false }];
+  const estadoDe = id => ESTADOS.find(x => x.id === id);
+
   async function avaliarClase(grupo, dataHora) {
     const caixa = $("#cl-lista");
     caixa.innerHTML = `<div class="caixa suave">Cargando alumnado…</div>`;
     const C = CENTRO();
-    const [lista, feitos] = await Promise.all([
-      alumnosDoGrupo(grupo),
-      q(db.from("asisten_a").select("*").eq("grupo", grupo).eq("codigo_centro", C).eq("data_hora", dataHora))
-    ]);
-    const xaGardada = feitos.length > 0;
+    const clase = t => db.from(t).select("*").eq("grupo", grupo).eq("codigo_centro", C).eq("data_hora", dataHora);
+    const [lista, feitos, faltas] = await Promise.all([alumnosDoGrupo(grupo), q(clase("asisten_a")), q(clase("faltan_a"))]);
+    const xaGardada = feitos.length + faltas.length > 0;
     // Valores por defecto: todo ben, para que o profe só toque as excepcións (entrada rápida).
     const estado = {};
     lista.forEach(a => {
-      const f = feitos.find(x => x.dni_expediente === a.dni_expediente);
-      estado[a.dni_expediente] = f ? { ...f, faltou: false }
-        : { faltou: xaGardada, ...Object.fromEntries(ITEMS.map(([k, , n]) => [k, n === 2 ? 1 : 2])) };
+      const f = feitos.find(x => x.dni_expediente === a.dni_expediente), fa = faltas.find(x => x.dni_expediente === a.dni_expediente);
+      const base = Object.fromEntries(ITEMS.map(([k, , n]) => [k, n === 2 ? 1 : 2]));
+      estado[a.dni_expediente] = f ? { ...base, ...f, modo: f.practica || "Normal" }
+        : { ...base, modo: fa ? fa.tipo_de_falta : (xaGardada ? "Sen xustificar" : "Normal") };
     });
     const pintar = () => {
       caixa.innerHTML = `<div class="caixa">
         <p class="suave">${xaGardada ? "Esta clase xa estaba avaliada: podes corrixila." : "Por defecto está todo ben: toca só o que non."}
-        Lista por apelidos. Se alguén faltou, márcao e non se garda a súa fila (non vai baleira).</p>
-        ${lista.map(a => { const e = estado[a.dni_expediente]; return `
-          <div class="alumno-clase ${e.faltou ? "faltou" : ""}">
+        Lista por apelidos. Toca o botón de cada alumno para cambiar: presente → lesionado/a → exento/a → falta xustificada → falta sen xustificar.
+        O alumnado lesionado ou exento está na clase e avalíase a súa actitude; quen falta non ten ítems (vai a FALTAN A).</p>
+        ${lista.map(a => { const e = estado[a.dni_expediente], st = estadoDe(e.modo); return `
+          <div class="alumno-clase ${st.presente ? "" : "faltou"}">
             <div class="nome"><span>${esc(nomeLista(a))}</span>
-              <button class="pequeno" data-faltou="${esc(a.dni_expediente)}">${e.faltou ? "Faltou ✗" : "Presente ✓"}</button></div>
+              <button class="pequeno ${st.id === "Normal" ? "" : "marcado"}" data-modo="${esc(a.dni_expediente)}">${st.txt}</button></div>
             <div class="items">${ITEMS.map(([k, nome, n]) => `<div class="item"><span>${nome}</span><span class="eleccion">${SIMBOLOS[n].map(([s, v]) =>
               `<button class="${e[k] === v ? "activo" : ""}" data-a="${esc(a.dni_expediente)}" data-k="${k}" data-v="${v}" title="${nome}">${s}</button>`).join("")}</span></div>`).join("")}</div>
           </div>`; }).join("")}
         <div class="accions"><button class="primario" id="cl-gardar">Gardar avaliación</button></div>
         <div id="cl-msx"></div></div>`;
-      caixa.querySelectorAll("[data-faltou]").forEach(b => b.addEventListener("click", () => { const e = estado[b.dataset.faltou]; e.faltou = !e.faltou; pintar(); }));
+      caixa.querySelectorAll("[data-modo]").forEach(b => b.addEventListener("click", () => {
+        const e = estado[b.dataset.modo], i = ESTADOS.findIndex(x => x.id === e.modo);
+        e.modo = ESTADOS[(i + 1) % ESTADOS.length].id; pintar();
+      }));
       caixa.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", () => { estado[b.dataset.a][b.dataset.k] = Number(b.dataset.v); pintar(); }));
       $("#cl-gardar").addEventListener("click", async () => {
         try {
-          const presentes = lista.filter(a => !estado[a.dni_expediente].faltou);
-          const ausentes = lista.filter(a => estado[a.dni_expediente].faltou).map(a => a.dni_expediente);
+          const presentes = lista.filter(a => estadoDe(estado[a.dni_expediente].modo).presente);
+          const ausentes = lista.filter(a => !estadoDe(estado[a.dni_expediente].modo).presente);
+          const dnis = l => l.map(a => a.dni_expediente);
           // IMPARTE: queda rexistrado que este profe deu (ou axudou) nesta clase
           await q(db.from("imparte").upsert({ dni_profe: profeActual.dni, data_hora: dataHora, grupo, codigo_centro: C, funcion: await miñaFuncion(grupo) }));
-          if (presentes.length) await q(db.from("asisten_a").upsert(presentes.map(a => ({
-            dni_expediente: a.dni_expediente, data_hora: dataHora, grupo, codigo_centro: C,
-            ...Object.fromEntries(ITEMS.map(([k]) => [k, estado[a.dni_expediente][k]]))
-          }))));
-          if (ausentes.length) await q(db.from("asisten_a").delete().eq("grupo", grupo).eq("codigo_centro", C).eq("data_hora", dataHora).in("dni_expediente", ausentes));
-          $("#cl-msx").innerHTML = aviso("ok", `Gardado: ${presentes.length} presentes, ${ausentes.length} faltas.`);
+          if (presentes.length) {
+            await q(db.from("asisten_a").upsert(presentes.map(a => ({
+              dni_expediente: a.dni_expediente, data_hora: dataHora, grupo, codigo_centro: C, practica: estado[a.dni_expediente].modo,
+              ...Object.fromEntries(ITEMS.map(([k]) => [k, estado[a.dni_expediente][k]]))
+            }))));
+            await q(clase("faltan_a").delete().in("dni_expediente", dnis(presentes)));
+          }
+          if (ausentes.length) {
+            await q(db.from("faltan_a").upsert(ausentes.map(a => ({ dni_expediente: a.dni_expediente, data_hora: dataHora, grupo, codigo_centro: C, tipo_de_falta: estado[a.dni_expediente].modo }))));
+            await q(db.from("asisten_a").delete().eq("grupo", grupo).eq("codigo_centro", C).eq("data_hora", dataHora).in("dni_expediente", dnis(ausentes)));
+          }
+          const n = id => lista.filter(a => estado[a.dni_expediente].modo === id).length;
+          $("#cl-msx").innerHTML = aviso("ok", `Gardado: ${presentes.length} presentes (${n("Lesionado/a")} lesionados, ${n("Exento/a")} exentos) e ${ausentes.length} faltas (${n("Sen xustificar")} sen xustificar).`);
         } catch (e) { $("#cl-msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
       });
     };
@@ -1057,11 +1121,11 @@
           const [tri, probas, baremo, per, avl, rea, asi, con] = await Promise.all([
             q(db.from("trimestre").select("*").eq("curso_academico", CURSO_ACADEMICO)),
             q(db.from("probas").select("*, tipo_de_resultado(*)")),
-            q(db.from("baremo").select("*")),
+            todas(() => db.from("baremo").select("*")),
             q(db.from("pertencen_a").select("*").eq("curso_academico", CURSO_ACADEMICO).eq("codigo_centro", C)),
             q(db.from("avalianse").select("*").eq("curso_academico", CURSO_ACADEMICO).in("dni_expediente", dnis)),
-            q(db.from("realizan").select("*").in("dni_expediente", dnis)),
-            q(db.from("asisten_a").select("*").eq("grupo", grupo).eq("codigo_centro", C)),
+            todas(() => db.from("realizan").select("*").in("dni_expediente", dnis)),
+            todas(() => db.from("asisten_a").select("*").eq("grupo", grupo).eq("codigo_centro", C)),
             q(db.from("conten").select("*").eq("curso_academico", CURSO_ACADEMICO).eq("curso", curso).eq("codigo_centro", C))
           ]);
           const comun = { tri, probas, baremo, per, avl, rea, asi };
