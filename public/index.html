@@ -7,35 +7,79 @@
   <style>
     :root {
       --fondo: #f3f5f7; --tarxeta: #ffffff; --texto: #17232d; --suave: #5b6b78;
-      --borde: #dde3e8; --acento: #1f6f8b; --acento-suave: #e3f0f5; --ok: #1f7a4d; --erro: #b3261e;
+      --borde: #dde3e8; --acento: #1f6f8b; --acento-suave: #e3f0f5; --ok: #1f7a4d; --ok-suave: #e3f3ea;
+      --medio: #9a6a00; --medio-suave: #fbf1d9; --erro: #b3261e; --erro-suave: #fbe5e3;
     }
     @media (prefers-color-scheme: dark) {
       :root {
         --fondo: #11181e; --tarxeta: #1a232b; --texto: #e6edf3; --suave: #9aa8b4;
-        --borde: #2a3640; --acento: #5fb3d1; --acento-suave: #1d3541; --ok: #5cc48d; --erro: #f2867f;
+        --borde: #2a3640; --acento: #5fb3d1; --acento-suave: #1d3541; --ok: #5cc48d; --ok-suave: #193a2a;
+        --medio: #e3b341; --medio-suave: #3a3018; --erro: #f2867f; --erro-suave: #3d1f1d;
       }
     }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--fondo); color: var(--texto); }
-    main { max-width: 640px; margin: 0 auto; padding: 24px 16px 32px; }
-    header h1 { margin: 0; font-size: 1.5rem; }
-    header p { margin: 4px 0 20px; color: var(--suave); }
+    main { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; }
+    h1 { margin: 0; font-size: 1.45rem; }
+    h2 { margin: 0 0 12px; font-size: 1.25rem; }
+    h3 { margin: 20px 0 8px; font-size: 1.05rem; }
+    p.suave, .suave { color: var(--suave); }
+    a { color: var(--acento); }
+    .cabeceira { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+    .cabeceira p { margin: 4px 0 0; color: var(--suave); }
     .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     @media (max-width: 380px) { .menu { grid-template-columns: 1fr; } }
-    .boton {
-      display: flex; flex-direction: column; gap: 6px; min-height: 120px; padding: 16px;
+    .boton-menu {
+      display: flex; flex-direction: column; gap: 6px; min-height: 116px; padding: 16px;
       background: var(--tarxeta); border: 1px solid var(--borde); border-radius: 14px;
-      color: var(--texto); text-decoration: none; transition: border-color .15s, transform .15s;
+      color: var(--texto); text-decoration: none;
     }
-    .boton:hover, .boton:focus-visible { border-color: var(--acento); transform: translateY(-1px); outline: none; }
-    .boton .icona { font-size: 1.8rem; line-height: 1; }
-    .boton strong { font-size: 1.05rem; }
-    .boton span { color: var(--suave); font-size: .9rem; }
-    .boton.principal { background: var(--acento-suave); border-color: var(--acento); }
-    .seccion { background: var(--tarxeta); border: 1px solid var(--borde); border-radius: 14px; padding: 20px; }
-    .seccion h2 { margin: 0 0 8px; }
-    .seccion p { color: var(--suave); }
-    .volver { display: inline-block; margin-bottom: 16px; color: var(--acento); text-decoration: none; font-weight: 600; }
+    .boton-menu:hover, .boton-menu:focus-visible { border-color: var(--acento); outline: none; }
+    .boton-menu .icona { font-size: 1.7rem; line-height: 1; }
+    .boton-menu span { color: var(--suave); font-size: .9rem; }
+    .boton-menu.principal { background: var(--acento-suave); border-color: var(--acento); }
+    .caixa { background: var(--tarxeta); border: 1px solid var(--borde); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .volver { display: inline-block; margin-bottom: 14px; text-decoration: none; font-weight: 600; }
+    button, .btn {
+      font: inherit; border: 1px solid var(--borde); background: var(--tarxeta); color: var(--texto);
+      padding: 9px 14px; border-radius: 10px; cursor: pointer;
+    }
+    button.primario { background: var(--acento); border-color: var(--acento); color: #fff; font-weight: 600; }
+    @media (prefers-color-scheme: dark) { button.primario { color: #0d1a20; } }
+    button:disabled { opacity: .5; cursor: default; }
+    button.pequeno { padding: 5px 10px; font-size: .9rem; }
+    label { display: block; font-size: .85rem; color: var(--suave); margin: 10px 0 4px; }
+    input, select {
+      font: inherit; width: 100%; padding: 9px 10px; border-radius: 10px;
+      border: 1px solid var(--borde); background: var(--fondo); color: var(--texto);
+    }
+    .fila { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+    .fila > * { flex: 1 1 160px; }
+    .accions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    .tabla-envoltorio { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--borde); vertical-align: middle; }
+    th { color: var(--suave); font-weight: 600; font-size: .82rem; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr.clicable { cursor: pointer; }
+    tr.clicable:hover td { background: var(--acento-suave); }
+    .etiqueta { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: .8rem; background: var(--acento-suave); color: var(--acento); }
+    .nota { font-weight: 700; }
+    .nota.ben { color: var(--ok); } .nota.medio { color: var(--medio); } .nota.mal { color: var(--erro); }
+    .aviso { padding: 10px 12px; border-radius: 10px; margin: 10px 0; font-size: .92rem; }
+    .aviso.ok { background: var(--ok-suave); color: var(--ok); }
+    .aviso.erro { background: var(--erro-suave); color: var(--erro); }
+    .aviso.info { background: var(--acento-suave); color: var(--acento); }
+    .alumno-clase { border-bottom: 1px solid var(--borde); padding: 10px 0; }
+    .alumno-clase .nome { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 600; }
+    .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 8px; }
+    .item { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: .85rem; }
+    .eleccion { display: inline-flex; border: 1px solid var(--borde); border-radius: 8px; overflow: hidden; flex-shrink: 0; }
+    .eleccion button { border: 0; border-radius: 0; padding: 4px 7px; background: transparent; font-size: 1rem; opacity: .35; }
+    .eleccion button.activo { opacity: 1; background: var(--acento-suave); }
+    .faltou .items { display: none; }
+    .faltou .nome { color: var(--suave); text-decoration: line-through; }
+    input.marca { width: 90px; text-align: right; }
     .pe { margin-top: 24px; font-size: .85rem; color: var(--suave); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .ok { color: var(--ok); } .erro { color: var(--erro); }
     [hidden] { display: none !important; }
@@ -43,103 +87,646 @@
 </head>
 <body>
   <main>
-    <header>
-      <h1>Avaliación diaria de Educación Física</h1>
-      <p>Que imos facer hoxe?</p>
-    </header>
-
-    <!-- PANTALLA DE MENÚ -->
-    <nav class="menu" id="menu" aria-label="Menú principal">
-      <a class="boton principal" href="#clase">
-        <div class="icona">📋</div>
-        <strong>Clase de hoxe</strong>
-        <span>Pasar lista e avaliar os 7 ítems diarios</span>
-      </a>
-      <a class="boton principal" href="#probas-dia">
-        <div class="icona">⏱️</div>
-        <strong>Día de probas</strong>
-        <span>Rexistrar marcas e intentos</span>
-      </a>
-      <a class="boton" href="#notas">
-        <div class="icona">📊</div>
-        <strong>Notas</strong>
-        <span>Nota de cada trimestre e nota final</span>
-      </a>
-      <a class="boton" href="#alumnado">
-        <div class="icona">👥</div>
-        <strong>Alumnado</strong>
-        <span>Alumnos e grupos de cada curso</span>
-      </a>
-      <a class="boton" href="#probas">
-        <div class="icona">🏃</div>
-        <strong>Probas e baremos</strong>
-        <span>Que se mide, como e que nota dá</span>
-      </a>
-      <a class="boton" href="#curso">
-        <div class="icona">📅</div>
-        <strong>Curso e trimestres</strong>
-        <span>Datas, pesos e porcentaxes</span>
-      </a>
-    </nav>
-
-    <!-- PANTALLA DE CADA SECCIÓN (de momento en construción) -->
-    <section id="pantalla" hidden>
-      <a class="volver" href="#">← Volver ao menú</a>
-      <div class="seccion">
-        <h2 id="pantalla-titulo"></h2>
-        <p id="pantalla-texto"></p>
-        <p><em>En construción.</em></p>
+    <div class="cabeceira">
+      <div>
+        <h1>Avaliación diaria de Educación Física</h1>
+        <p id="subtitulo">Que imos facer hoxe?</p>
       </div>
-    </section>
+      <button id="sair" class="pequeno" hidden>Saír</button>
+    </div>
+
+    <div id="contido"></div>
 
     <div class="pe">
-      <span>Grupo 30 · Versión 2</span>
+      <span>Grupo 30 · Versión 3</span>
       <span id="estado">Comprobando a conexión cos datos…</span>
     </div>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script>
-    // ---------- Conexión con Supabase ----------
-    // A chave "publishable" está feita para ir na app; o que protexe os datos
-    // do alumnado son as regras de seguridade (RLS) das táboas.
-    const SUPABASE_URL = "https://fzaqaocrtenfziyetsnd.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_wQvSuW0M8IRNYdIxkZhBIw_rf7f4-zu";
+  // =====================================================================
+  // CONEXIÓN CON SUPABASE
+  // A chave pública está feita para ir na app. O que protexe os datos do
+  // alumnado son as regras de seguridade: só quen inicia sesión pode ler/gardar.
+  // =====================================================================
+  const SUPABASE_URL = "https://fzaqaocrtenfziyetsnd.supabase.co";
+  const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ6YXFhb2NydGVuZnppeWV0c25kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwNDMzNzYsImV4cCI6MjEwODYxOTM3Nn0.oiW2fKFiLcNBIXlEvrLBAM9s55elQPZDN5K8DXhbC50";
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const CURSO_ACADEMICO = "2026-27";
 
-    const estado = document.getElementById("estado");
-    fetch(SUPABASE_URL + "/rest/v1/tipo_de_resultado?select=medida&limit=1", { headers: { apikey: SUPABASE_KEY } })
-      .then(r => {
-        estado.innerHTML = r.ok
-          ? '<span class="ok">● Conectada a Supabase</span>'
-          : '<span class="erro">● Erro de Supabase (' + r.status + ')</span>';
-      })
-      .catch(() => { estado.innerHTML = '<span class="erro">● Sen conexión con Supabase</span>'; });
+  // ---------- utilidades ----------
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const contido = $("#contido");
+  const hoxe = () => new Date().toISOString().slice(0, 10);
+  const agoraLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+  const fmtData = d => d ? new Date(d).toLocaleDateString("gl-ES") : "";
+  const fmtDataHora = d => d ? new Date(d).toLocaleString("gl-ES", { dateStyle: "short", timeStyle: "short" }) : "";
+  const fmtNum = (n, d = 2) => n == null || isNaN(n) ? "—" : Number(n).toLocaleString("gl-ES", { maximumFractionDigits: d });
+  const claseNota = n => n == null ? "" : n >= 7 ? "ben" : n >= 5 ? "medio" : "mal";
+  const notaHTML = n => n == null ? '<span class="suave">—</span>' : `<span class="nota ${claseNota(n)}">${fmtNum(n, 2)}</span>`;
+  // Idade para o baremo: os anos que cumpre o alumno no ano en que fai a proba.
+  const idadeNaProba = (nacemento, dataProba) => new Date(dataProba).getFullYear() - new Date(nacemento).getFullYear();
 
-    // ---------- Navegación entre pantallas ----------
-    // Cada botón do menú leva a unha pantalla; o texto di que táboas usará.
-    const pantallas = {
-      "clase":      ["📋 Clase de hoxe",     "Aquí o profe escollerá o grupo, pasará lista e avaliará a cada alumno nos 7 ítems. Usa as táboas CLASES DIARIAS, IMPARTE e ASISTEN A."],
-      "probas-dia": ["⏱️ Día de probas",     "Aquí o profe escollerá a proba e rexistrará a marca de cada intento. Usa a táboa REALIZAN."],
-      "notas":      ["📊 Notas",             "Aquí verase a nota de cada trimestre e a final, calculadas a partir das marcas, os baremos, os pesos e as porcentaxes. Usa AVALÍANSE, PERTENCEN A, CONTÉN e BAREMO."],
-      "alumnado":   ["👥 Alumnado",          "Aquí darase de alta o alumnado e asignarase a cada profe e grupo. Usa as táboas ALUMNOS e REXISTRA."],
-      "probas":     ["🏃 Probas e baremos",  "Aquí definiranse as probas, como se miden e a táboa de notas por idade e sexo. Usa PROBAS, TIPO DE RESULTADO e BAREMO."],
-      "curso":      ["📅 Curso e trimestres", "Aquí prepararase o curso: datas dos trimestres, peso de cada proba e de cada trimestre. Usa TRIMESTRE, AVALIACIÓN, PERTENCEN A e CONTÉN."]
-    };
+  function aviso(tipo, texto) { return `<div class="aviso ${tipo}">${esc(texto)}</div>`; }
+  function pantalla(titulo, html) {
+    contido.innerHTML = `<a class="volver" href="#menu">← Volver ao menú</a><h2>${titulo}</h2>${html}`;
+    window.scrollTo(0, 0);
+  }
+  async function q(promesa) {
+    const { data, error } = await promesa;
+    if (error) throw new Error(error.message);
+    return data;
+  }
+  function erroEn(destino, e) { destino.innerHTML = aviso("erro", "Erro: " + e.message); }
 
-    const menu = document.getElementById("menu");
-    const pantalla = document.getElementById("pantalla");
-    function mostrar() {
-      const id = location.hash.slice(1);
-      const datos = pantallas[id];
-      menu.hidden = !!datos;
-      pantalla.hidden = !datos;
-      if (datos) {
-        document.getElementById("pantalla-titulo").textContent = datos[0];
-        document.getElementById("pantalla-texto").textContent = datos[1];
+  // Datos comúns que usan varias pantallas
+  async function grupos() {
+    const r = await q(db.from("rexistra").select("grupo").eq("curso_academico", CURSO_ACADEMICO));
+    return [...new Set(r.map(x => x.grupo))].sort();
+  }
+  async function alumnosDoGrupo(grupo) {
+    const r = await q(db.from("rexistra").select("dni_expediente, alumnos(*)").eq("curso_academico", CURSO_ACADEMICO).eq("grupo", grupo));
+    return r.map(x => x.alumnos).sort((a, b) => a.nome_apelidos.localeCompare(b.nome_apelidos, "gl"));
+  }
+  // O curso (1º ESO, 2º ESO…) dun grupo é o curso de AVALIACIÓN co que empeza o nome do grupo.
+  async function cursoDoGrupo(grupo) {
+    const r = await q(db.from("avaliacion").select("curso").eq("curso_academico", CURSO_ACADEMICO));
+    const c = r.map(x => x.curso).sort((a, b) => b.length - a.length).find(c => grupo.startsWith(c));
+    return c || null;
+  }
+  let profeActual = null;
+  async function cargarProfe(correo) {
+    const porCorreo = await q(db.from("profesor").select("*").eq("correo", correo));
+    if (porCorreo.length) return porCorreo[0];
+    const todos = await q(db.from("profesor").select("*").order("nome").limit(1));
+    return todos[0] || null;
+  }
+  const opcions = (lista, sel) => lista.map(v => `<option ${v === sel ? "selected" : ""}>${esc(v)}</option>`).join("");
+
+  // =====================================================================
+  // INICIO DE SESIÓN
+  // =====================================================================
+  function pantallaLogin(msx = "") {
+    $("#subtitulo").textContent = "Acceso do profesorado";
+    $("#sair").hidden = true;
+    contido.innerHTML = `
+      <div class="caixa" style="max-width:420px">
+        <h2>Iniciar sesión</h2>
+        <p class="suave">Só o profesorado pode ver e gardar os datos do alumnado.</p>
+        <form id="f-login">
+          <label for="l-correo">Correo</label>
+          <input id="l-correo" type="email" autocomplete="username" required>
+          <label for="l-contrasinal">Contrasinal</label>
+          <input id="l-contrasinal" type="password" autocomplete="current-password" required>
+          <div class="accions"><button class="primario" type="submit">Entrar</button></div>
+          <div id="l-msx">${msx}</div>
+        </form>
+      </div>`;
+    $("#f-login").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      $("#l-msx").innerHTML = aviso("info", "Entrando…");
+      const { error } = await db.auth.signInWithPassword({ email: $("#l-correo").value.trim(), password: $("#l-contrasinal").value });
+      if (error) $("#l-msx").innerHTML = aviso("erro", "Non se puido entrar: comproba o correo e o contrasinal.");
+    });
+  }
+  $("#sair").addEventListener("click", () => db.auth.signOut());
+
+  // =====================================================================
+  // MENÚ
+  // =====================================================================
+  function pantallaMenu() {
+    $("#subtitulo").textContent = profeActual ? `Ola, ${profeActual.nome.split(" ")[0]}. Que imos facer hoxe?` : "Que imos facer hoxe?";
+    contido.innerHTML = `
+      <nav class="menu" aria-label="Menú principal">
+        <a class="boton-menu principal" href="#clase"><div class="icona">📋</div><strong>Clase de hoxe</strong><span>Pasar lista e avaliar os 7 ítems diarios</span></a>
+        <a class="boton-menu principal" href="#probas-dia"><div class="icona">⏱️</div><strong>Día de probas</strong><span>Rexistrar marcas e intentos</span></a>
+        <a class="boton-menu" href="#notas"><div class="icona">📊</div><strong>Notas</strong><span>Nota de cada trimestre e nota final</span></a>
+        <a class="boton-menu" href="#alumnado"><div class="icona">👥</div><strong>Alumnado</strong><span>Alumnos e grupos de cada curso</span></a>
+        <a class="boton-menu" href="#probas"><div class="icona">🏃</div><strong>Probas e baremos</strong><span>Que se mide, como e que nota dá</span></a>
+        <a class="boton-menu" href="#curso"><div class="icona">📅</div><strong>Curso e trimestres</strong><span>Datas, pesos e porcentaxes</span></a>
+      </nav>`;
+  }
+
+  // =====================================================================
+  // ALUMNADO  (táboas ALUMNOS e REXISTRA)
+  // =====================================================================
+  async function pantallaAlumnado(grupoSel) {
+    pantalla("👥 Alumnado", `<div id="al-corpo" class="suave">Cargando…</div>`);
+    const corpo = $("#al-corpo");
+    try {
+      const gs = await grupos();
+      grupoSel = grupoSel || gs[0];
+      const lista = grupoSel ? await alumnosDoGrupo(grupoSel) : [];
+      corpo.className = "";
+      corpo.innerHTML = `
+        <div class="caixa">
+          <div class="fila">
+            <div><label for="al-grupo">Grupo (${CURSO_ACADEMICO})</label><select id="al-grupo">${opcions(gs, grupoSel)}</select></div>
+            <div style="flex:0 0 auto"><button class="primario" id="al-novo">+ Engadir alumno/a</button></div>
+          </div>
+        </div>
+        <div id="al-form"></div>
+        <div class="caixa">
+          <h3 style="margin-top:0">${esc(grupoSel || "Sen grupos")} · ${lista.length} alumnos/as</h3>
+          <div class="tabla-envoltorio"><table>
+            <thead><tr><th>Nome e apelidos</th><th>DNI / Nº expediente</th><th>Sexo</th><th>Nacemento</th></tr></thead>
+            <tbody>${lista.map(a => `<tr class="clicable" data-dni="${esc(a.dni_expediente)}"><td>${esc(a.nome_apelidos)}</td><td>${esc(a.dni_expediente)}</td><td>${esc(a.sexo)}</td><td>${fmtData(a.data_nacemento)}</td></tr>`).join("")}</tbody>
+          </table></div>
+          <p class="suave">Toca un alumno ou alumna para ver ou cambiar os seus datos.</p>
+        </div>`;
+      $("#al-grupo").addEventListener("change", e => pantallaAlumnado(e.target.value));
+      $("#al-novo").addEventListener("click", () => formAlumno(null, grupoSel, gs));
+      corpo.querySelectorAll("tr[data-dni]").forEach(tr => tr.addEventListener("click", () => {
+        formAlumno(lista.find(a => a.dni_expediente === tr.dataset.dni), grupoSel, gs);
+      }));
+    } catch (e) { erroEn(corpo, e); }
+  }
+
+  function formAlumno(a, grupoActual, gs) {
+    const novo = !a;
+    a = a || { dni_expediente: "", nome_apelidos: "", data_nacemento: "", correo: "", telefono: "", enderezo: "", sexo: "Muller" };
+    const caixa = $("#al-form");
+    caixa.innerHTML = `
+      <div class="caixa">
+        <h3 style="margin-top:0">${novo ? "Novo alumno/a" : "Datos de " + esc(a.nome_apelidos)}</h3>
+        <form id="f-al">
+          <div class="fila">
+            <div><label>DNI / Nº de expediente</label><input name="dni_expediente" required value="${esc(a.dni_expediente)}" ${novo ? "" : "readonly"}></div>
+            <div><label>Nome e apelidos</label><input name="nome_apelidos" required value="${esc(a.nome_apelidos)}"></div>
+          </div>
+          <div class="fila">
+            <div><label>Data de nacemento</label><input name="data_nacemento" type="date" required value="${esc(a.data_nacemento)}"></div>
+            <div><label>Sexo</label><select name="sexo">${opcions(["Muller", "Home"], a.sexo)}</select></div>
+            <div><label>Grupo</label><input name="grupo" list="lista-grupos" required value="${esc(grupoActual || "")}"><datalist id="lista-grupos">${gs.map(g => `<option value="${esc(g)}">`).join("")}</datalist></div>
+          </div>
+          <div class="fila">
+            <div><label>Correo</label><input name="correo" type="email" required value="${esc(a.correo)}"></div>
+            <div><label>Nº de teléfono</label><input name="telefono" required value="${esc(a.telefono)}"></div>
+          </div>
+          <label>Enderezo</label><input name="enderezo" required value="${esc(a.enderezo)}">
+          <div class="accions"><button class="primario" type="submit">Gardar</button><button type="button" id="al-cancelar">Cancelar</button></div>
+          <div id="al-msx"></div>
+        </form>
+      </div>`;
+    caixa.scrollIntoView({ behavior: "smooth" });
+    $("#al-cancelar").addEventListener("click", () => caixa.innerHTML = "");
+    $("#f-al").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const f = Object.fromEntries(new FormData(ev.target));
+      const grupo = f.grupo.trim(); delete f.grupo;
+      try {
+        if (!profeActual) throw new Error("non hai ningún profesor rexistrado na táboa PROFESOR");
+        if (novo) await q(db.from("alumnos").insert(f));
+        else await q(db.from("alumnos").update(f).eq("dni_expediente", f.dni_expediente));
+        // REXISTRA: o alumno queda ligado a este profe e grupo neste curso académico
+        await q(db.from("rexistra").upsert({ dni_profe: profeActual.dni, dni_expediente: f.dni_expediente, curso_academico: CURSO_ACADEMICO, grupo }));
+        pantallaAlumnado(grupo);
+      } catch (e) { $("#al-msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
+    });
+  }
+
+  // =====================================================================
+  // PROBAS E BAREMOS  (PROBAS, TIPO DE RESULTADO, BAREMO)
+  // =====================================================================
+  async function pantallaProbas() {
+    pantalla("🏃 Probas e baremos", `<div id="pr-corpo" class="suave">Cargando…</div>`);
+    const corpo = $("#pr-corpo");
+    try {
+      const probas = await q(db.from("probas").select("*, tipo_de_resultado(*)").order("tipo").order("nome_proba"));
+      const tipos = await q(db.from("tipo_de_resultado").select("*").order("medida"));
+      corpo.className = "";
+      corpo.innerHTML = `
+        <div class="caixa">
+          <div class="tabla-envoltorio"><table>
+            <thead><tr><th>Proba</th><th>Tipo</th><th>Mídese en</th><th>Mellor</th><th class="num">Intentos</th><th>Marca que conta</th></tr></thead>
+            <tbody>${probas.map(p => `<tr class="clicable" data-p="${esc(p.nome_proba)}">
+              <td><strong>${esc(p.nome_proba)}</strong></td><td><span class="etiqueta">${esc(p.tipo)}</span></td>
+              <td>${esc(p.medida)} (${esc(p.tipo_de_resultado.unidade)})</td><td>${esc(p.tipo_de_resultado.mellor_resultado)}</td>
+              <td class="num">${p.intentos_permitidos}</td><td>${esc(p.marca_que_conta)}</td></tr>`).join("")}</tbody>
+          </table></div>
+          <p class="suave">Toca unha proba para ver o seu baremo.</p>
+          <div class="accions"><button class="primario" id="pr-nova">+ Nova proba</button></div>
+          <div id="pr-form"></div>
+        </div>
+        <div id="pr-baremo"></div>`;
+      corpo.querySelectorAll("tr[data-p]").forEach(tr => tr.addEventListener("click", () => verBaremo(probas.find(p => p.nome_proba === tr.dataset.p))));
+      $("#pr-nova").addEventListener("click", () => {
+        $("#pr-form").innerHTML = `
+          <form id="f-pr">
+            <div class="fila">
+              <div><label>Nome da proba</label><input name="nome_proba" required></div>
+              <div><label>Tipo</label><select name="tipo">${opcions(["Física", "Escrita"])}</select></div>
+            </div>
+            <div class="fila">
+              <div><label>Mídese en</label><select name="medida">${tipos.map(t => `<option value="${esc(t.medida)}">${esc(t.medida)} (${esc(t.unidade)}, mellor ${esc(t.mellor_resultado.toLowerCase())})</option>`).join("")}</select></div>
+              <div><label>Intentos permitidos</label><input name="intentos_permitidos" type="number" min="1" value="1" required></div>
+              <div><label>Marca que conta</label><select name="marca_que_conta">${opcions(["Mellor intento", "Media dos intentos"])}</select></div>
+            </div>
+            <div class="accions"><button class="primario" type="submit">Gardar proba</button></div>
+            <div id="pr-msx"></div>
+          </form>`;
+        $("#f-pr").addEventListener("submit", async ev => {
+          ev.preventDefault();
+          const f = Object.fromEntries(new FormData(ev.target));
+          f.intentos_permitidos = Number(f.intentos_permitidos);
+          try { await q(db.from("probas").insert(f)); pantallaProbas(); }
+          catch (e) { $("#pr-msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
+        });
+      });
+    } catch (e) { erroEn(corpo, e); }
+  }
+
+  async function verBaremo(p) {
+    const caixa = $("#pr-baremo");
+    caixa.innerHTML = `<div class="caixa suave">Cargando baremo…</div>`;
+    try {
+      const b = await q(db.from("baremo").select("*").eq("nome_proba", p.nome_proba));
+      if (!b.length) {
+        caixa.innerHTML = `<div class="caixa"><h3 style="margin-top:0">${esc(p.nome_proba)}</h3>
+          <p class="suave">Esta proba non ten baremo. Por iso no modelo PROBAS é opcional en PUNTÚASE CON:
+          ${p.tipo === "Escrita" ? "nunha proba escrita a puntuación xa é a nota." : "a nota calcularase cando se lle engada un baremo."}</p></div>`;
+        caixa.scrollIntoView({ behavior: "smooth" });
+        return;
       }
-      window.scrollTo(0, 0);
+      const cols = [...new Set(b.map(x => x.idade + "|" + x.sexo))].sort();
+      const notas = [...new Set(b.map(x => Number(x.nota)))].sort((a, c) => c - a);
+      const celda = (n, col) => { const r = b.find(x => Number(x.nota) === n && x.idade + "|" + x.sexo === col); return r ? fmtNum(r.marca_necesaria, 2) : "—"; };
+      caixa.innerHTML = `<div class="caixa"><h3 style="margin-top:0">Baremo · ${esc(p.nome_proba)} (${esc(p.tipo_de_resultado.unidade)})</h3>
+        <p class="suave">Marca necesaria para cada nota, segundo a idade e o sexo. Mellor resultado: ${esc(p.tipo_de_resultado.mellor_resultado.toLowerCase())}.</p>
+        <div class="tabla-envoltorio"><table>
+          <thead><tr><th>Nota</th>${cols.map(c => { const [i, s] = c.split("|"); return `<th class="num">${i} anos<br>${esc(s)}</th>`; }).join("")}</tr></thead>
+          <tbody>${notas.map(n => `<tr><td><strong>${n}</strong></td>${cols.map(c => `<td class="num">${celda(n, c)}</td>`).join("")}</tr>`).join("")}</tbody>
+        </table></div></div>`;
+      caixa.scrollIntoView({ behavior: "smooth" });
+    } catch (e) { erroEn(caixa, e); }
+  }
+
+  // =====================================================================
+  // CURSO E TRIMESTRES  (TRIMESTRE, AVALIACIÓN, CONTÉN, PERTENCEN A, AVALÍANSE)
+  // =====================================================================
+  async function pantallaCurso() {
+    pantalla("📅 Curso e trimestres", `<div id="cu-corpo" class="suave">Cargando…</div>`);
+    const corpo = $("#cu-corpo");
+    try {
+      const [tri, ava, con, per, avl] = await Promise.all([
+        q(db.from("trimestre").select("*").eq("curso_academico", CURSO_ACADEMICO).order("numero")),
+        q(db.from("avaliacion").select("*").eq("curso_academico", CURSO_ACADEMICO).order("curso")),
+        q(db.from("conten").select("*").eq("curso_academico", CURSO_ACADEMICO)),
+        q(db.from("pertencen_a").select("*").eq("curso_academico", CURSO_ACADEMICO)),
+        q(db.from("avalianse").select("*, alumnos(nome_apelidos)").eq("curso_academico", CURSO_ACADEMICO).order("numero"))
+      ]);
+      corpo.className = "";
+      corpo.innerHTML = `
+        <div class="caixa">
+          <h3 style="margin-top:0">Trimestres · ${CURSO_ACADEMICO}</h3>
+          <div class="tabla-envoltorio"><table>
+            <thead><tr><th>Trimestre</th><th>Inicio</th><th>Fin</th></tr></thead>
+            <tbody>${tri.map(t => `<tr><td>${t.numero}º</td><td>${fmtData(t.data_inicio)}</td><td>${fmtData(t.data_fin)}</td></tr>`).join("")}</tbody>
+          </table></div>
+        </div>
+        ${ava.map(a => {
+          const pesos = con.filter(c => c.curso === a.curso).sort((x, y) => x.numero - y.numero);
+          return `<div class="caixa">
+            <h3 style="margin-top:0">${esc(a.curso)} · avaliación final o ${fmtData(a.data_avaliacion_final)}</h3>
+            <p class="suave">Peso de cada trimestre na nota final (CONTÉN): ${pesos.map(p => `${p.numero}º → <strong>${fmtNum(p.peso_trimestre)}</strong>`).join(" · ") || "sen definir"}</p>
+            <div class="tabla-envoltorio"><table>
+              <thead><tr><th>Trimestre</th><th>Probas que contan e o seu peso (PERTENCEN A)</th></tr></thead>
+              <tbody>${[1, 2, 3].map(n => `<tr><td>${n}º</td><td>${per.filter(p => p.curso === a.curso && p.trimestre === n).map(p => `${esc(p.nome_proba)} <span class="etiqueta">peso ${fmtNum(p.peso_probas)}</span>`).join(" ") || '<span class="suave">ningunha</span>'}</td></tr>`).join("")}</tbody>
+            </table></div>
+          </div>`;
+        }).join("")}
+        <div class="caixa">
+          <h3 style="margin-top:0">Porcentaxes de cada alumno/a (AVALÍANSE)</h3>
+          <p class="suave">Cada profe decide os porcentaxes e pódense adaptar a un alumno concreto. Teñen que sumar 100.</p>
+          <div class="tabla-envoltorio"><table>
+            <thead><tr><th>Alumno/a</th><th>Trim.</th><th class="num">Físicas</th><th class="num">Escritas</th><th class="num">Diaria</th></tr></thead>
+            <tbody>${avl.sort((x, y) => x.alumnos.nome_apelidos.localeCompare(y.alumnos.nome_apelidos, "gl")).map(v => {
+              const distinto = !(Number(v.porcentaxe_probas_fisicas) === 50 && Number(v.porcentaxe_probas_escritas) === 20);
+              return `<tr><td>${esc(v.alumnos.nome_apelidos)} ${distinto ? '<span class="etiqueta">adaptado</span>' : ""}</td><td>${v.numero}º</td>
+              <td class="num">${fmtNum(v.porcentaxe_probas_fisicas)} %</td><td class="num">${fmtNum(v.porcentaxe_probas_escritas)} %</td><td class="num">${fmtNum(v.porcentaxe_avaliacion_diaria)} %</td></tr>`; }).join("")}</tbody>
+          </table></div>
+        </div>`;
+    } catch (e) { erroEn(corpo, e); }
+  }
+
+  // =====================================================================
+  // CLASE DE HOXE  (CLASES DIARIAS, IMPARTE, ASISTEN A)
+  // =====================================================================
+  const ITEMS = [
+    ["puntualidade", "Puntualidade", 2], ["roupa_axeitada_hixiene", "Roupa e hixiene", 3],
+    ["participacion_esforzo", "Participación e esforzo", 3], ["companeirismo_xogo_limpo", "Compañeirismo", 3],
+    ["coidado_material_instalacions", "Coidado do material", 2], ["respecto", "Respecto", 2],
+    ["atencion_cumprimento_explicacions", "Atención ás explicacións", 3]
+  ];
+  const SIMBOLOS = { 2: [["👍", 1], ["👎", 0]], 3: [["✅", 2], ["🟡", 1], ["❌", 0]] };
+
+  async function pantallaClase() {
+    pantalla("📋 Clase de hoxe", `<div id="cl-corpo" class="suave">Cargando…</div>`);
+    const corpo = $("#cl-corpo");
+    try {
+      const gs = await grupos();
+      corpo.className = "";
+      corpo.innerHTML = `
+        <div class="caixa">
+          <div class="fila">
+            <div><label>Grupo</label><select id="cl-grupo">${opcions(gs)}</select></div>
+            <div><label>Clase</label><select id="cl-sesion"></select></div>
+          </div>
+          <div id="cl-nova" hidden>
+            <div class="fila">
+              <div><label>Data e hora</label><input id="cl-data" type="datetime-local" value="${agoraLocal()}"></div>
+              <div><label>Lugar</label><input id="cl-lugar" value="Pavillón"></div>
+            </div>
+            <label>Obxectivo da sesión</label><input id="cl-obx" placeholder="p. ex. Resistencia aeróbica">
+          </div>
+          <div class="accions"><button class="primario" id="cl-abrir">Abrir clase</button></div>
+        </div>
+        <div id="cl-lista"></div>`;
+      const cargarSesions = async () => {
+        const g = $("#cl-grupo").value;
+        const ses = await q(db.from("clases_diarias").select("*").eq("grupo", g).order("data_hora", { ascending: false }).limit(15));
+        $("#cl-sesion").innerHTML = `<option value="">+ Nova clase</option>` +
+          ses.map(s => `<option value="${esc(s.data_hora)}">${fmtDataHora(s.data_hora)} · ${esc(s.obxectivo)}</option>`).join("");
+        $("#cl-nova").hidden = false;
+      };
+      $("#cl-grupo").addEventListener("change", () => { $("#cl-lista").innerHTML = ""; cargarSesions(); });
+      $("#cl-sesion").addEventListener("change", e => $("#cl-nova").hidden = !!e.target.value);
+      $("#cl-abrir").addEventListener("click", async () => {
+        const grupo = $("#cl-grupo").value;
+        let dataHora = $("#cl-sesion").value;
+        try {
+          if (!dataHora) {
+            const obx = $("#cl-obx").value.trim(), lugar = $("#cl-lugar").value.trim();
+            if (!obx || !lugar) throw new Error("escribe o obxectivo e o lugar da clase");
+            dataHora = $("#cl-data").value + ":00";
+            await q(db.from("clases_diarias").upsert({ data_hora: dataHora, grupo, obxectivo: obx, lugar }));
+            if (profeActual) await q(db.from("imparte").upsert({ dni_profe: profeActual.dni, data_hora: dataHora, grupo, funcion: "Titular" }));
+            await cargarSesions();
+            $("#cl-sesion").value = dataHora; $("#cl-nova").hidden = true;
+          }
+          await avaliarClase(grupo, dataHora);
+        } catch (e) { $("#cl-lista").innerHTML = aviso("erro", "Erro: " + e.message); }
+      });
+      await cargarSesions();
+    } catch (e) { erroEn(corpo, e); }
+  }
+
+  async function avaliarClase(grupo, dataHora) {
+    const caixa = $("#cl-lista");
+    caixa.innerHTML = `<div class="caixa suave">Cargando alumnado…</div>`;
+    const [lista, feitos] = await Promise.all([
+      alumnosDoGrupo(grupo),
+      q(db.from("asisten_a").select("*").eq("grupo", grupo).eq("data_hora", dataHora))
+    ]);
+    const xaGardada = feitos.length > 0;
+    // Valores por defecto: todo ben, para que o profe só toque as excepcións (entrada rápida).
+    const estado = {};
+    lista.forEach(a => {
+      const f = feitos.find(x => x.dni_expediente === a.dni_expediente);
+      estado[a.dni_expediente] = f ? { ...f, faltou: false }
+        : { faltou: xaGardada, ...Object.fromEntries(ITEMS.map(([k, , n]) => [k, n === 2 ? 1 : 2])) };
+    });
+    const pintar = () => {
+      caixa.innerHTML = `<div class="caixa">
+        <p class="suave">${xaGardada ? "Esta clase xa estaba avaliada: podes corrixila." : "Por defecto está todo ben: toca só o que non."}
+        Se alguén faltou, márcao e non se garda a súa fila (non vai baleira).</p>
+        ${lista.map(a => { const e = estado[a.dni_expediente]; return `
+          <div class="alumno-clase ${e.faltou ? "faltou" : ""}">
+            <div class="nome"><span>${esc(a.nome_apelidos)}</span>
+              <button class="pequeno" data-faltou="${esc(a.dni_expediente)}">${e.faltou ? "Faltou ✗" : "Presente ✓"}</button></div>
+            <div class="items">${ITEMS.map(([k, nome, n]) => `<div class="item"><span>${nome}</span><span class="eleccion">${SIMBOLOS[n].map(([s, v]) =>
+              `<button class="${e[k] === v ? "activo" : ""}" data-a="${esc(a.dni_expediente)}" data-k="${k}" data-v="${v}" title="${nome}">${s}</button>`).join("")}</span></div>`).join("")}</div>
+          </div>`; }).join("")}
+        <div class="accions"><button class="primario" id="cl-gardar">Gardar avaliación</button></div>
+        <div id="cl-msx"></div></div>`;
+      caixa.querySelectorAll("[data-faltou]").forEach(b => b.addEventListener("click", () => { const e = estado[b.dataset.faltou]; e.faltou = !e.faltou; pintar(); }));
+      caixa.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", () => { estado[b.dataset.a][b.dataset.k] = Number(b.dataset.v); pintar(); }));
+      $("#cl-gardar").addEventListener("click", async () => {
+        try {
+          const presentes = lista.filter(a => !estado[a.dni_expediente].faltou);
+          const ausentes = lista.filter(a => estado[a.dni_expediente].faltou).map(a => a.dni_expediente);
+          if (presentes.length) await q(db.from("asisten_a").upsert(presentes.map(a => ({
+            dni_expediente: a.dni_expediente, data_hora: dataHora, grupo,
+            ...Object.fromEntries(ITEMS.map(([k]) => [k, estado[a.dni_expediente][k]]))
+          }))));
+          if (ausentes.length) await q(db.from("asisten_a").delete().eq("grupo", grupo).eq("data_hora", dataHora).in("dni_expediente", ausentes));
+          $("#cl-msx").innerHTML = aviso("ok", `Gardado: ${presentes.length} presentes, ${ausentes.length} faltas.`);
+        } catch (e) { $("#cl-msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
+      });
+    };
+    pintar();
+  }
+
+  // =====================================================================
+  // DÍA DE PROBAS  (REALIZAN)
+  // =====================================================================
+  async function pantallaProbasDia() {
+    pantalla("⏱️ Día de probas", `<div id="pd-corpo" class="suave">Cargando…</div>`);
+    const corpo = $("#pd-corpo");
+    try {
+      const [gs, probas] = await Promise.all([grupos(), q(db.from("probas").select("*, tipo_de_resultado(*)").order("nome_proba"))]);
+      corpo.className = "";
+      corpo.innerHTML = `
+        <div class="caixa">
+          <div class="fila">
+            <div><label>Grupo</label><select id="pd-grupo">${opcions(gs)}</select></div>
+            <div><label>Proba</label><select id="pd-proba">${opcions(probas.map(p => p.nome_proba))}</select></div>
+            <div><label>Data</label><input id="pd-data" type="date" value="${hoxe()}"></div>
+          </div>
+          <div class="accions"><button class="primario" id="pd-abrir">Abrir folla de marcas</button></div>
+        </div>
+        <div id="pd-lista"></div>`;
+      $("#pd-abrir").addEventListener("click", async () => {
+        const grupo = $("#pd-grupo").value, data = $("#pd-data").value;
+        const p = probas.find(x => x.nome_proba === $("#pd-proba").value);
+        const caixa = $("#pd-lista");
+        try {
+          const [lista, feitas] = await Promise.all([
+            alumnosDoGrupo(grupo),
+            q(db.from("realizan").select("*").eq("nome_proba", p.nome_proba).eq("data", data))
+          ]);
+          const n = p.intentos_permitidos, u = p.tipo_de_resultado.unidade;
+          const valor = (dni, i) => { const r = feitas.find(x => x.dni_expediente === dni && x.n_intento === i); return r ? r.marca : ""; };
+          caixa.innerHTML = `<div class="caixa">
+            <p class="suave">${esc(p.nome_proba)} · ${n} intento${n > 1 ? "s" : ""} · en ${esc(u)} · mellor ${esc(p.tipo_de_resultado.mellor_resultado.toLowerCase())}.
+            Cada intento gárdase como unha fila. Deixa en branco quen non a fixo.</p>
+            <div class="tabla-envoltorio"><table>
+              <thead><tr><th>Alumno/a</th>${Array.from({ length: n }, (_, i) => `<th class="num">Intento ${i + 1}</th>`).join("")}</tr></thead>
+              <tbody>${lista.map(a => `<tr><td>${esc(a.nome_apelidos)}</td>${Array.from({ length: n }, (_, i) =>
+                `<td class="num"><input class="marca" inputmode="decimal" data-a="${esc(a.dni_expediente)}" data-i="${i + 1}" value="${esc(valor(a.dni_expediente, i + 1))}"></td>`).join("")}</tr>`).join("")}</tbody>
+            </table></div>
+            <div class="accions"><button class="primario" id="pd-gardar">Gardar marcas</button></div>
+            <div id="pd-msx"></div></div>`;
+          $("#pd-gardar").addEventListener("click", async () => {
+            const gardar = [], borrar = [];
+            caixa.querySelectorAll("input.marca").forEach(inp => {
+              const v = inp.value.trim().replace(",", ".");
+              const fila = { dni_expediente: inp.dataset.a, nome_proba: p.nome_proba, data, n_intento: Number(inp.dataset.i) };
+              if (v === "") borrar.push(fila); else gardar.push({ ...fila, marca: Number(v) });
+            });
+            try {
+              if (gardar.some(f => isNaN(f.marca))) throw new Error("hai algunha marca que non é un número");
+              if (gardar.length) await q(db.from("realizan").upsert(gardar));
+              for (const f of borrar) await q(db.from("realizan").delete().match(f));
+              $("#pd-msx").innerHTML = aviso("ok", `Gardadas ${gardar.length} marcas.`);
+            } catch (e) { $("#pd-msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
+          });
+        } catch (e) { erroEn(caixa, e); }
+      });
+    } catch (e) { erroEn(corpo, e); }
+  }
+
+  // =====================================================================
+  // NOTAS  (calcúlanse, non se gardan: AVALÍANSE, PERTENCEN A, CONTÉN, BAREMO,
+  //         REALIZAN e ASISTEN A)
+  // =====================================================================
+  const MAX_DIARIA = 3 * 1 + 4 * 2; // 3 ítems 👍/👎 (máx 1) + 4 ítems ✅🟡❌ (máx 2) = 11
+
+  function marcaQueConta(marcas, proba) {
+    if (!marcas.length) return null;
+    if (proba.marca_que_conta === "Media dos intentos") return marcas.reduce((s, m) => s + m, 0) / marcas.length;
+    return proba.tipo_de_resultado.mellor_resultado === "Menor" ? Math.min(...marcas) : Math.max(...marcas);
+  }
+  function notaDaProba(marca, proba, baremo, alumno, data) {
+    if (marca == null) return null;
+    const filas = baremo.filter(b => b.nome_proba === proba.nome_proba);
+    if (!filas.length) return Math.max(0, Math.min(10, marca)); // sen baremo (escrita): a puntuación é a nota
+    const idade = idadeNaProba(alumno.data_nacemento, data);
+    const meus = filas.filter(b => b.idade === idade && b.sexo === alumno.sexo);
+    if (!meus.length) return null;
+    const menor = proba.tipo_de_resultado.mellor_resultado === "Menor";
+    const acadas = meus.filter(b => menor ? marca <= Number(b.marca_necesaria) : marca >= Number(b.marca_necesaria));
+    return acadas.length ? Math.max(...acadas.map(b => Number(b.nota))) : 0;
+  }
+  const mediaPonderada = pares => { const v = pares.filter(([n]) => n != null); const w = v.reduce((s, [, p]) => s + p, 0); return w ? v.reduce((s, [n, p]) => s + n * p, 0) / w : null; };
+
+  async function calcularNotas(grupo, numero, curso, lista, comun) {
+    const { tri, probas, baremo, per, avl, rea, asi } = comun;
+    const t = tri.find(x => x.numero === numero);
+    const enTrim = d => t && d.slice(0, 10) >= t.data_inicio && d.slice(0, 10) <= t.data_fin;
+    const probasTrim = per.filter(p => p.curso === curso && p.trimestre === numero).map(p => ({ ...probas.find(x => x.nome_proba === p.nome_proba), peso: Number(p.peso_probas) }));
+    return lista.map(a => {
+      const detalle = probasTrim.map(p => {
+        const r = rea.filter(x => x.dni_expediente === a.dni_expediente && x.nome_proba === p.nome_proba && enTrim(x.data));
+        const marca = marcaQueConta(r.map(x => Number(x.marca)), p);
+        const data = r.length ? r[0].data : (t ? t.data_inicio : hoxe());
+        return { proba: p, marca, nota: notaDaProba(marca, p, baremo, a, data) };
+      });
+      const fis = mediaPonderada(detalle.filter(d => d.proba.tipo === "Física").map(d => [d.nota, d.proba.peso]));
+      const escr = mediaPonderada(detalle.filter(d => d.proba.tipo === "Escrita").map(d => [d.nota, d.proba.peso]));
+      const dias = asi.filter(x => x.dni_expediente === a.dni_expediente && enTrim(x.data_hora));
+      const diaria = dias.length ? dias.reduce((s, x) => s + ITEMS.reduce((ss, [k]) => ss + x[k], 0), 0) / (dias.length * MAX_DIARIA) * 10 : null;
+      const pc = avl.find(x => x.dni_expediente === a.dni_expediente && x.numero === numero);
+      let nota = null, falta = [];
+      if (!pc) falta.push("porcentaxes");
+      if (fis == null) falta.push("probas físicas");
+      if (escr == null) falta.push("probas escritas");
+      if (diaria == null) falta.push("avaliación diaria");
+      if (pc) nota = mediaPonderada([[fis, Number(pc.porcentaxe_probas_fisicas)], [escr, Number(pc.porcentaxe_probas_escritas)], [diaria, Number(pc.porcentaxe_avaliacion_diaria)]]);
+      return { alumno: a, detalle, fis, escr, diaria, nota, falta, pc };
+    });
+  }
+
+  async function pantallaNotas() {
+    pantalla("📊 Notas", `<div id="no-corpo" class="suave">Cargando…</div>`);
+    const corpo = $("#no-corpo");
+    try {
+      const gs = await grupos();
+      corpo.className = "";
+      corpo.innerHTML = `
+        <div class="caixa">
+          <div class="fila">
+            <div><label>Grupo</label><select id="no-grupo">${opcions(gs)}</select></div>
+            <div><label>Trimestre</label><select id="no-trim"><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option></select></div>
+          </div>
+          <div class="accions"><button class="primario" id="no-calc">Calcular notas</button></div>
+        </div>
+        <div id="no-res"></div>`;
+      $("#no-calc").addEventListener("click", async () => {
+        const grupo = $("#no-grupo").value, numero = Number($("#no-trim").value), res = $("#no-res");
+        res.innerHTML = `<div class="caixa suave">Calculando…</div>`;
+        try {
+          const curso = await cursoDoGrupo(grupo);
+          if (!curso) throw new Error(`o grupo ${grupo} non corresponde a ningún curso de AVALIACIÓN`);
+          const lista = await alumnosDoGrupo(grupo);
+          const dnis = lista.map(a => a.dni_expediente);
+          const [tri, probas, baremo, per, avl, rea, asi, con] = await Promise.all([
+            q(db.from("trimestre").select("*").eq("curso_academico", CURSO_ACADEMICO)),
+            q(db.from("probas").select("*, tipo_de_resultado(*)")),
+            q(db.from("baremo").select("*")),
+            q(db.from("pertencen_a").select("*").eq("curso_academico", CURSO_ACADEMICO)),
+            q(db.from("avalianse").select("*").eq("curso_academico", CURSO_ACADEMICO).in("dni_expediente", dnis)),
+            q(db.from("realizan").select("*").in("dni_expediente", dnis)),
+            q(db.from("asisten_a").select("*").eq("grupo", grupo)),
+            q(db.from("conten").select("*").eq("curso_academico", CURSO_ACADEMICO).eq("curso", curso))
+          ]);
+          const comun = { tri, probas, baremo, per, avl, rea, asi };
+          const filas = await calcularNotas(grupo, numero, curso, lista, comun);
+          // Nota final: media dos trimestres con nota, ponderada polo peso de CONTÉN
+          const porTrim = {};
+          for (const n of [1, 2, 3]) porTrim[n] = n === numero ? filas : await calcularNotas(grupo, n, curso, lista, comun);
+          const pesoT = n => Number((con.find(c => c.numero === n) || {}).peso_trimestre || 0);
+          res.innerHTML = `<div class="caixa">
+            <p class="suave">${esc(curso)} · ${numero}º trimestre. As notas calcúlanse cada vez a partir das marcas, os baremos, os pesos e os porcentaxes: non se gardan, así sempre están ao día.
+            Toca un alumno para ver o detalle.</p>
+            <div class="tabla-envoltorio"><table>
+              <thead><tr><th>Alumno/a</th><th class="num">Físicas</th><th class="num">Escritas</th><th class="num">Diaria</th><th class="num">Trimestre</th><th class="num">Final*</th></tr></thead>
+              <tbody>${filas.map((f, i) => {
+                const final = mediaPonderada([1, 2, 3].map(n => [porTrim[n][i].nota, pesoT(n)]));
+                return `<tr class="clicable" data-i="${i}"><td>${esc(f.alumno.nome_apelidos)}${f.falta.length ? `<br><span class="suave" style="font-size:.8rem">Falta: ${f.falta.join(", ")}</span>` : ""}</td>
+                  <td class="num">${notaHTML(f.fis)}</td><td class="num">${notaHTML(f.escr)}</td><td class="num">${notaHTML(f.diaria)}</td>
+                  <td class="num">${notaHTML(f.nota)}</td><td class="num">${notaHTML(final)}</td></tr>`; }).join("")}</tbody>
+            </table></div>
+            <p class="suave">* Nota final provisional: media dos trimestres que xa teñen nota, co peso de cada trimestre (CONTÉN).</p>
+          </div><div id="no-detalle"></div>`;
+          res.querySelectorAll("tr[data-i]").forEach(tr => tr.addEventListener("click", () => {
+            const f = filas[Number(tr.dataset.i)];
+            $("#no-detalle").innerHTML = `<div class="caixa"><h3 style="margin-top:0">${esc(f.alumno.nome_apelidos)}</h3>
+              <p class="suave">Porcentaxes: físicas ${f.pc ? fmtNum(f.pc.porcentaxe_probas_fisicas) : "—"} % · escritas ${f.pc ? fmtNum(f.pc.porcentaxe_probas_escritas) : "—"} % · diaria ${f.pc ? fmtNum(f.pc.porcentaxe_avaliacion_diaria) : "—"} %</p>
+              <div class="tabla-envoltorio"><table><thead><tr><th>Proba</th><th class="num">Peso</th><th class="num">Marca que conta</th><th class="num">Nota</th></tr></thead>
+              <tbody>${f.detalle.map(d => `<tr><td>${esc(d.proba.nome_proba)} <span class="etiqueta">${esc(d.proba.tipo)}</span></td><td class="num">${fmtNum(d.proba.peso)}</td>
+                <td class="num">${d.marca == null ? '<span class="suave">sen facer</span>' : fmtNum(d.marca, 2) + " " + esc(d.proba.tipo_de_resultado.unidade)}</td><td class="num">${notaHTML(d.nota)}</td></tr>`).join("")}</tbody></table></div></div>`;
+            $("#no-detalle").scrollIntoView({ behavior: "smooth" });
+          }));
+        } catch (e) { erroEn(res, e); }
+      });
+    } catch (e) { erroEn(corpo, e); }
+  }
+
+  // =====================================================================
+  // NAVEGACIÓN
+  // =====================================================================
+  const RUTAS = { menu: pantallaMenu, alumnado: () => pantallaAlumnado(), probas: pantallaProbas, curso: pantallaCurso, clase: pantallaClase, "probas-dia": pantallaProbasDia, notas: pantallaNotas };
+  let sesion = null;
+  function navegar() {
+    if (!sesion) return pantallaLogin();
+    const id = location.hash.slice(1) || "menu";
+    (RUTAS[id] || pantallaMenu)();
+  }
+  window.addEventListener("hashchange", navegar);
+
+  // Sen sesión: comproba igualmente que Supabase responde (as táboas devolven 0 filas, pero responden).
+  function comprobarConexion() {
+    fetch(SUPABASE_URL + "/rest/v1/tipo_de_resultado?select=medida&limit=1", { headers: { apikey: SUPABASE_KEY } })
+      .then(r => $("#estado").innerHTML = r.ok ? '<span class="ok">● Conectada a Supabase</span>' : `<span class="erro">● Erro de Supabase (${r.status})</span>`)
+      .catch(() => $("#estado").innerHTML = '<span class="erro">● Sen conexión con Supabase</span>');
+  }
+  let primeiraVez = true;
+  async function cambiarSesion(s) {
+    const tiña = !!sesion;
+    sesion = s;
+    $("#sair").hidden = !s;
+    if (s && !profeActual) {
+      try { profeActual = await cargarProfe(s.user.email); $("#estado").innerHTML = '<span class="ok">● Conectada a Supabase</span>'; }
+      catch (e) { $("#estado").innerHTML = '<span class="erro">● Erro de Supabase</span>'; }
     }
-    window.addEventListener("hashchange", mostrar);
-    mostrar();
+    if (!s) { profeActual = null; comprobarConexion(); }
+    if (primeiraVez || tiña !== !!s) { primeiraVez = false; navegar(); }
+  }
+  // Non se chama a Supabase dentro do aviso de sesión directamente (recomendación de supabase-js).
+  db.auth.onAuthStateChange((_ev, s) => setTimeout(() => cambiarSesion(s), 0));
   </script>
 </body>
 </html>
