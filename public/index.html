@@ -113,7 +113,7 @@
     <div id="contido"></div>
 
     <div class="pe">
-      <span>Grupo 30 · Versión 4</span>
+      <span>Grupo 30 · Versión 5</span>
       <span id="estado">Comprobando a conexión cos datos…</span>
     </div>
   </main>
@@ -123,29 +123,37 @@
   // =====================================================================
   // CONEXIÓN CON SUPABASE
   // A chave pública está feita para ir na app. O que protexe os datos do
-  // alumnado son as regras de seguridade: só quen inicia sesión pode ler/gardar.
+  // alumnado son as regras de seguridade: cada profe só ve o seu alumnado.
   // =====================================================================
   const SUPABASE_URL = "https://fzaqaocrtenfziyetsnd.supabase.co";
   const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ6YXFhb2NydGVuZnppeWV0c25kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwNDMzNzYsImV4cCI6MjEwODYxOTM3Nn0.oiW2fKFiLcNBIXlEvrLBAM9s55elQPZDN5K8DXhbC50";
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   // Curso académico actual, calculado pola data: de setembro en diante é o curso que empeza ese ano.
   const CURSO_ACADEMICO = (() => { const d = new Date(), a = d.getFullYear(); return d.getMonth() >= 8 ? `${a}-${String(a + 1).slice(2)}` : `${a - 1}-${String(a).slice(2)}`; })();
+  const FUNCIONS = ["Titular", "Prácticas", "Apoio", "Substituto"];
+  const TIPOS_CLASE = ["Condición física", "Habilidades motrices", "Xogos e deportes", "Expresión corporal", "Actividades no medio natural", "Avaliación"];
 
   // ---------- utilidades ----------
   const $ = (s, r = document) => r.querySelector(s);
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const contido = $("#contido");
-  const hoxe = () => new Date().toISOString().slice(0, 10);
-  const agoraLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+  const local = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString(); };
+  const hoxe = () => local().slice(0, 10);
+  const agoraLocal = () => local().slice(0, 16);
   // Formatos sempre ao xeito galego (día/mes/ano e coma decimal), use o navegador que use o profe
-  const dd = n => String(n).padStart(2, "0");
   const fmtData = d => { if (!d) return ""; const [a, m, di] = String(d).slice(0, 10).split("-"); return `${di}/${m}/${a}`; };
-  const fmtDataHora = d => d ? `${fmtData(d)} ${String(d).slice(11, 16)}` : "";
+  const fmtHora = d => d ? String(d).slice(11, 16) : "";
+  const fmtDataHora = d => d ? `${fmtData(d)} ${fmtHora(d)}` : "";
+  const DIAS = ["domingo", "luns", "martes", "mércores", "xoves", "venres", "sábado"];
+  const diaSemana = d => DIAS[new Date(String(d).slice(0, 10) + "T12:00:00").getDay()];
   const fmtNum = (n, d = 2) => { if (n == null || n === "" || isNaN(n)) return "—"; const r = Math.round(Number(n) * 10 ** d) / 10 ** d; return String(r).replace(".", ","); };
   const claseNota = n => n == null ? "" : n >= 7 ? "ben" : n >= 5 ? "medio" : "mal";
   const notaHTML = n => n == null ? '<span class="suave">—</span>' : `<span class="nota ${claseNota(n)}">${fmtNum(n, 2)}</span>`;
   // Idade para o baremo: os anos que cumpre o alumno no ano en que fai a proba.
   const idadeNaProba = (nacemento, dataProba) => new Date(dataProba).getFullYear() - new Date(nacemento).getFullYear();
+  // Lista de clase: "Apelidos, Nome", ordenada por apelidos
+  const nomeLista = a => `${a.apelidos}, ${a.nome}`;
+  const porApelidos = (a, b) => a.apelidos.localeCompare(b.apelidos, "gl") || a.nome.localeCompare(b.nome, "gl");
 
   function aviso(tipo, texto) { return `<div class="aviso ${tipo}">${esc(texto)}</div>`; }
   function pantalla(titulo, html) {
@@ -158,8 +166,18 @@
     return data;
   }
   function erroEn(destino, e) { destino.innerHTML = aviso("erro", "Erro: " + e.message); }
+  const opcions = (lista, sel) => lista.map(v => `<option ${v === sel ? "selected" : ""}>${esc(v)}</option>`).join("");
 
-  // Datos comúns que usan varias pantallas
+  // ---------- quen é o profe e o seu centro ----------
+  let profeActual = null, centroActual = null;
+  async function cargarProfe(correo) {
+    const r = await q(db.from("profesor").select("*, centro_educativo(*)").ilike("correo", correo));
+    if (!r[0]) return null;
+    centroActual = r[0].centro_educativo;
+    return r[0];
+  }
+  const CENTRO = () => profeActual.codigo_centro;
+
   // Cada profe traballa só co SEU alumnado: o que ten ligado en REXISTRA este curso.
   async function grupos() {
     const r = await q(db.from("rexistra").select("grupo").eq("curso_academico", CURSO_ACADEMICO).eq("dni_profe", profeActual.dni));
@@ -167,27 +185,24 @@
   }
   async function alumnosDoGrupo(grupo) {
     const r = await q(db.from("rexistra").select("dni_expediente, alumnos(*)").eq("curso_academico", CURSO_ACADEMICO).eq("dni_profe", profeActual.dni).eq("grupo", grupo));
-    return r.map(x => x.alumnos).filter(Boolean).sort((a, b) => a.nome_apelidos.localeCompare(b.nome_apelidos, "gl"));
+    return r.map(x => x.alumnos).filter(Boolean).sort(porApelidos);
   }
-  const semGrupos = destino => destino.innerHTML = `<div class="caixa">${aviso("info", "Aínda non tes alumnado neste curso.")}<a href="#alumnado">Empeza por engadir o teu alumnado →</a></div>`;
-  // O curso (1º ESO, 2º ESO…) dun grupo é o curso de AVALIACIÓN co que empeza o nome do grupo.
+  const semGrupos = destino => destino.innerHTML = `<div class="caixa">${aviso("info", "Aínda non tes alumnado neste curso.")}<a href="#alumnado">Engade o teu alumnado ou únete a un grupo do teu centro →</a></div>`;
+  // O curso (1º ESO, 2º ESO…) dun grupo é o curso de AVALIACIÓN do meu centro co que empeza o nome do grupo.
   async function cursoDoGrupo(grupo) {
-    const r = await q(db.from("avaliacion").select("curso").eq("curso_academico", CURSO_ACADEMICO));
-    const c = r.map(x => x.curso).sort((a, b) => b.length - a.length).find(c => grupo.startsWith(c));
-    return c || null;
+    const r = await q(db.from("avaliacion").select("curso").eq("curso_academico", CURSO_ACADEMICO).eq("codigo_centro", CENTRO()));
+    return r.map(x => x.curso).sort((a, b) => b.length - a.length).find(c => grupo.startsWith(c)) || null;
   }
-  let profeActual = null;
-  // O profe que inicia sesión é a fila de PROFESOR co mesmo correo. Se non existe, é a súa primeira vez.
-  async function cargarProfe(correo) {
-    const r = await q(db.from("profesor").select("*").ilike("correo", correo));
-    return r[0] || null;
+  // A miña función nun grupo (Titular, Prácticas…): a última que usei nas súas clases
+  async function miñaFuncion(grupo) {
+    const r = await q(db.from("imparte").select("funcion, data_hora").eq("dni_profe", profeActual.dni).eq("grupo", grupo).eq("codigo_centro", CENTRO()).order("data_hora", { ascending: false }).limit(1));
+    return r[0] ? r[0].funcion : "Titular";
   }
-  const opcions = (lista, sel) => lista.map(v => `<option ${v === sel ? "selected" : ""}>${esc(v)}</option>`).join("");
 
   // =====================================================================
   // INICIO DE SESIÓN
   // =====================================================================
-  function pantallaLogin(msx = "") {
+  function pantallaLogin() {
     $("#subtitulo").textContent = "Acceso do profesorado";
     $("#sair").hidden = true;
     contido.innerHTML = `
@@ -200,7 +215,7 @@
           <label for="l-contrasinal">Contrasinal</label>
           <input id="l-contrasinal" type="password" autocomplete="current-password" required>
           <div class="accions"><button class="primario" type="submit">Entrar</button></div>
-          <div id="l-msx">${msx}</div>
+          <div id="l-msx"></div>
         </form>
       </div>`;
     $("#f-login").addEventListener("submit", async ev => {
@@ -213,15 +228,16 @@
   $("#sair").addEventListener("click", () => db.auth.signOut());
 
   // =====================================================================
-  // MENÚ
+  // PRIMEIRA VEZ: datos do profe e o seu centro (PROFESOR — TRABALLAN EN — CENTRO EDUCATIVO)
   // =====================================================================
-  // PRIMEIRA VEZ: o profe completa os seus datos e queda gardado en PROFESOR
-  function pantallaPerfil() {
+  async function pantallaPerfil() {
     $("#subtitulo").textContent = "Benvido/a! Antes de empezar, os teus datos.";
+    let centros = [];
+    try { centros = await q(db.from("centro_educativo").select("*").order("nome")); } catch (e) { }
     contido.innerHTML = `
       <div class="caixa">
         <h2>Os teus datos de profesor/a</h2>
-        <p class="suave">É a primeira vez que entras. Estes datos gárdanse na táboa PROFESOR e lígante co teu alumnado.</p>
+        <p class="suave">É a primeira vez que entras. Gárdanse na táboa PROFESOR e lígante co teu centro e co teu alumnado.</p>
         <form id="f-perfil">
           <div class="fila">
             <div><label>Nome e apelidos</label><input name="nome" required></div>
@@ -232,16 +248,35 @@
             <div><label>Nº de teléfono</label><input name="telefono" required></div>
           </div>
           <label>Correo (o do teu usuario)</label><input name="correo" value="${esc(sesion.user.email)}" readonly>
+          <label>Centro educativo onde traballas</label>
+          <select id="pf-centro">${centros.map(c => `<option value="${esc(c.codigo_centro)}">${esc(c.nome)} (${esc(c.concello)}) · ${esc(c.codigo_centro)}</option>`).join("")}<option value="">+ O meu centro non está na lista</option></select>
+          <div id="pf-novo" ${centros.length ? "hidden" : ""}>
+            <div class="fila">
+              <div><label>Código do centro</label><input id="pf-cod" placeholder="8 díxitos"></div>
+              <div><label>Nome do centro</label><input id="pf-nome" placeholder="p. ex. IES …"></div>
+              <div><label>Concello</label><input id="pf-concello"></div>
+            </div>
+          </div>
           <div class="accions"><button class="primario" type="submit">Gardar e empezar</button></div>
           <div id="pf-msx"></div>
         </form>
       </div>`;
+    const sel = $("#pf-centro");
+    if (!centros.length) sel.value = "";
+    sel.addEventListener("change", () => $("#pf-novo").hidden = !!sel.value);
     $("#f-perfil").addEventListener("submit", async ev => {
       ev.preventDefault();
       const f = Object.fromEntries(new FormData(ev.target));
       f.dni = f.dni.trim().toUpperCase();
       try {
-        await q(db.from("profesor").insert(f));
+        let codigo = sel.value;
+        if (!codigo) {
+          codigo = $("#pf-cod").value.trim();
+          const nome = $("#pf-nome").value.trim(), concello = $("#pf-concello").value.trim();
+          if (!codigo || !nome || !concello) throw new Error("escribe o código, o nome e o concello do centro");
+          await q(db.from("centro_educativo").upsert({ codigo_centro: codigo, nome, concello }));
+        }
+        await q(db.from("profesor").insert({ ...f, codigo_centro: codigo }));
         profeActual = await cargarProfe(sesion.user.email);
         location.hash = "#menu"; navegar();
       } catch (e) { $("#pf-msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
@@ -252,19 +287,21 @@
   async function primeirosPasos() {
     const caixa = $("#guia");
     try {
-      const meus = await q(db.from("rexistra").select("dni_expediente").eq("curso_academico", CURSO_ACADEMICO).eq("dni_profe", profeActual.dni));
-      const dnis = meus.map(x => x.dni_expediente);
-      const [pr, tr, pe, pc] = await Promise.all([
+      const meus = await q(db.from("rexistra").select("dni_expediente, grupo").eq("curso_academico", CURSO_ACADEMICO).eq("dni_profe", profeActual.dni));
+      const dnis = meus.map(x => x.dni_expediente), gs = [...new Set(meus.map(x => x.grupo))];
+      const [pr, tr, pe, pc, cl] = await Promise.all([
         db.from("probas").select("*", { count: "exact", head: true }),
         db.from("trimestre").select("*", { count: "exact", head: true }).eq("curso_academico", CURSO_ACADEMICO),
-        db.from("pertencen_a").select("*", { count: "exact", head: true }).eq("curso_academico", CURSO_ACADEMICO),
-        dnis.length ? db.from("avalianse").select("*", { count: "exact", head: true }).eq("curso_academico", CURSO_ACADEMICO).in("dni_expediente", dnis) : Promise.resolve({ count: 0 })
+        db.from("pertencen_a").select("*", { count: "exact", head: true }).eq("curso_academico", CURSO_ACADEMICO).eq("codigo_centro", CENTRO()),
+        dnis.length ? db.from("avalianse").select("*", { count: "exact", head: true }).eq("curso_academico", CURSO_ACADEMICO).in("dni_expediente", dnis) : Promise.resolve({ count: 0 }),
+        gs.length ? db.from("clases_diarias").select("*", { count: "exact", head: true }).eq("codigo_centro", CENTRO()).in("grupo", gs) : Promise.resolve({ count: 0 })
       ]);
       const pasos = [
-        [dnis.length > 0, "#alumnado", "Engade o teu alumnado e os seus grupos"],
+        [dnis.length > 0, "#alumnado", "Engade o teu alumnado (ou únete a un grupo do teu centro)"],
         [(pr.count || 0) > 0, "#probas", "Revisa as probas do departamento e os seus baremos"],
         [(tr.count || 0) > 0 && (pe.count || 0) > 0, "#curso", "Prepara o curso: trimestres, que probas contan e os pesos"],
-        [(pc.count || 0) > 0, "#curso", "Decide os porcentaxes do teu alumnado (físicas, escritas, diaria)"]
+        [(pc.count || 0) > 0, "#curso", "Decide os porcentaxes do teu alumnado (físicas, escritas, diaria)"],
+        [(cl.count || 0) > 0, "#programacion", "Programa as túas sesións"]
       ];
       if (pasos.every(p => p[0])) { caixa.innerHTML = ""; return; }
       caixa.innerHTML = `<div class="caixa"><h3 style="margin-top:0">Primeiros pasos</h3>
@@ -273,13 +310,17 @@
     } catch (e) { caixa.innerHTML = ""; }
   }
 
+  // =====================================================================
+  // MENÚ
+  // =====================================================================
   function pantallaMenu() {
-    $("#subtitulo").textContent = profeActual ? `Ola, ${profeActual.nome.split(" ")[0]}. Que imos facer hoxe?` : "Que imos facer hoxe?";
+    $("#subtitulo").textContent = `Ola, ${profeActual.nome.split(" ")[0]}${centroActual ? " · " + centroActual.nome : ""}. Que imos facer hoxe?`;
     contido.innerHTML = `<div id="guia"></div>
       <nav class="menu" aria-label="Menú principal">
         <a class="boton-menu principal" href="#clase"><div class="icona">📋</div><strong>Clase de hoxe</strong><span>Pasar lista e avaliar os 7 ítems diarios</span></a>
         <a class="boton-menu principal" href="#probas-dia"><div class="icona">⏱️</div><strong>Día de probas</strong><span>Rexistrar marcas e intentos</span></a>
-        <a class="boton-menu" href="#notas"><div class="icona">📊</div><strong>Notas</strong><span>Nota de cada trimestre e nota final</span></a>
+        <a class="boton-menu" href="#notas"><div class="icona">📊</div><strong>Notas</strong><span>Notas de cada trimestre e nota final</span></a>
+        <a class="boton-menu" href="#programacion"><div class="icona">🗓️</div><strong>Programación</strong><span>Sesións: obxectivo, tipo e lugar</span></a>
         <a class="boton-menu" href="#alumnado"><div class="icona">👥</div><strong>Alumnado</strong><span>Alumnos e grupos de cada curso</span></a>
         <a class="boton-menu" href="#probas"><div class="icona">🏃</div><strong>Probas e baremos</strong><span>Que se mide, como e que nota dá</span></a>
         <a class="boton-menu" href="#curso"><div class="icona">📅</div><strong>Curso e trimestres</strong><span>Datas, pesos e porcentaxes</span></a>
@@ -288,52 +329,70 @@
   }
 
   // =====================================================================
-  // ALUMNADO  (táboas ALUMNOS e REXISTRA)
+  // ALUMNADO  (ALUMNOS, REXISTRA) e unirse a un grupo do centro
   // =====================================================================
   async function pantallaAlumnado(grupoSel) {
     pantalla("👥 Alumnado", `<div id="al-corpo" class="suave">Cargando…</div>`);
     const corpo = $("#al-corpo");
     try {
       const gs = await grupos();
-      grupoSel = grupoSel || gs[0];
+      grupoSel = grupoSel && gs.includes(grupoSel) ? grupoSel : gs[0];
       const lista = grupoSel ? await alumnosDoGrupo(grupoSel) : [];
+      const doCentro = await q(db.rpc("grupos_do_meu_centro", { p_curso: CURSO_ACADEMICO }));
+      const outros = doCentro.filter(g => !gs.includes(g.grupo));
       corpo.className = "";
       corpo.innerHTML = `
         <div class="caixa">
           <div class="fila">
-            <div><label for="al-grupo">Grupo (${CURSO_ACADEMICO})</label><select id="al-grupo">${opcions(gs, grupoSel)}</select></div>
+            <div><label for="al-grupo">Os teus grupos (${CURSO_ACADEMICO})</label><select id="al-grupo">${opcions(gs, grupoSel)}</select></div>
             <div style="flex:0 0 auto"><button class="primario" id="al-novo">+ Engadir alumno/a</button></div>
           </div>
         </div>
         <div id="al-form"></div>
         <div class="caixa">
           <h3 style="margin-top:0">${grupoSel ? esc(grupoSel) + " · " + lista.length + " alumnos/as" : "Aínda non tes alumnado"}</h3>
-          ${grupoSel ? "" : '<p class="suave">Preme "+ Engadir alumno/a". No campo Grupo escribe o grupo (p. ex. 1º ESO A): os grupos créanse sós ao engadir o primeiro alumno.</p>'}
+          ${grupoSel ? "" : '<p class="suave">Se es titular, preme "+ Engadir alumno/a" e escribe o grupo (p. ex. 1º ESO A): os grupos créanse sós. Se es de prácticas ou apoio, únete abaixo a un grupo do teu centro.</p>'}
           <div class="tabla-envoltorio"><table>
-            <thead><tr><th>Nome e apelidos</th><th>DNI / Nº expediente</th><th>Sexo</th><th>Nacemento</th></tr></thead>
-            <tbody>${lista.map(a => `<tr class="clicable" data-dni="${esc(a.dni_expediente)}"><td>${esc(a.nome_apelidos)}</td><td>${esc(a.dni_expediente)}</td><td>${esc(a.sexo)}</td><td>${fmtData(a.data_nacemento)}</td></tr>`).join("")}</tbody>
+            <thead><tr><th>Apelidos, Nome</th><th>DNI / Nº expediente</th><th>Sexo</th><th>Nacemento</th></tr></thead>
+            <tbody>${lista.map(a => `<tr class="clicable" data-dni="${esc(a.dni_expediente)}"><td>${esc(nomeLista(a))}</td><td>${esc(a.dni_expediente)}</td><td>${esc(a.sexo)}</td><td>${fmtData(a.data_nacemento)}</td></tr>`).join("")}</tbody>
           </table></div>
-          <p class="suave">Toca un alumno ou alumna para ver ou cambiar os seus datos.</p>
+          ${lista.length ? '<p class="suave">Ordenados por apelidos. Toca un alumno ou alumna para ver ou cambiar os seus datos.</p>' : ""}
+        </div>
+        <div class="caixa">
+          <h3 style="margin-top:0">Unirme a un grupo do meu centro</h3>
+          <p class="suave">Para profes de prácticas, apoio ou substitución: únete a un grupo que xa rexistrou outro profe do teu centro e apareceranche o seu alumnado e a súa programación.</p>
+          ${outros.length ? `<div class="fila">
+            <div><label>Grupo</label><select id="un-grupo">${outros.map(g => `<option value="${esc(g.grupo)}">${esc(g.grupo)} · ${g.alumnos} alumnos/as · ${esc(g.profes)}</option>`).join("")}</select></div>
+            <div><label>A túa función</label><select id="un-funcion">${opcions(FUNCIONS.slice(1), "Prácticas")}</select></div>
+            <div style="flex:0 0 auto"><button id="un-boton">Unirme</button></div>
+          </div><div id="un-msx"></div>` : '<p class="suave">Non hai outros grupos no teu centro este curso.</p>'}
         </div>`;
       $("#al-grupo").addEventListener("change", e => pantallaAlumnado(e.target.value));
       $("#al-novo").addEventListener("click", () => formAlumno(null, grupoSel, gs));
-      corpo.querySelectorAll("tr[data-dni]").forEach(tr => tr.addEventListener("click", () => {
-        formAlumno(lista.find(a => a.dni_expediente === tr.dataset.dni), grupoSel, gs);
-      }));
+      corpo.querySelectorAll("tr[data-dni]").forEach(tr => tr.addEventListener("click", () => formAlumno(lista.find(a => a.dni_expediente === tr.dataset.dni), grupoSel, gs)));
+      const ub = $("#un-boton");
+      if (ub) ub.addEventListener("click", async () => {
+        const g = $("#un-grupo").value;
+        try {
+          const n = await q(db.rpc("unirme_ao_grupo", { p_grupo: g, p_curso: CURSO_ACADEMICO, p_funcion: $("#un-funcion").value }));
+          pantallaAlumnado(g);
+        } catch (e) { $("#un-msx").innerHTML = aviso("erro", "Non se puido: " + e.message); }
+      });
     } catch (e) { erroEn(corpo, e); }
   }
 
   function formAlumno(a, grupoActual, gs) {
     const novo = !a;
-    a = a || { dni_expediente: "", nome_apelidos: "", data_nacemento: "", correo: "", telefono: "", enderezo: "", sexo: "Muller" };
+    a = a || { dni_expediente: "", nome: "", apelidos: "", data_nacemento: "", correo: "", telefono: "", enderezo: "", sexo: "Muller" };
     const caixa = $("#al-form");
     caixa.innerHTML = `
       <div class="caixa">
-        <h3 style="margin-top:0">${novo ? "Novo alumno/a" : "Datos de " + esc(a.nome_apelidos)}</h3>
+        <h3 style="margin-top:0">${novo ? "Novo alumno/a" : "Datos de " + esc(nomeLista(a))}</h3>
         <form id="f-al">
           <div class="fila">
             <div><label>DNI / Nº de expediente</label><input name="dni_expediente" required value="${esc(a.dni_expediente)}" ${novo ? "" : "readonly"}></div>
-            <div><label>Nome e apelidos</label><input name="nome_apelidos" required value="${esc(a.nome_apelidos)}"></div>
+            <div><label>Nome</label><input name="nome" required value="${esc(a.nome)}"></div>
+            <div><label>Apelidos</label><input name="apelidos" required value="${esc(a.apelidos)}"></div>
           </div>
           <div class="fila">
             <div><label>Data de nacemento</label><input name="data_nacemento" type="date" required value="${esc(a.data_nacemento)}"></div>
@@ -357,13 +416,12 @@
       const grupo = f.grupo.trim(); delete f.grupo;
       try {
         f.dni_expediente = f.dni_expediente.trim().toUpperCase();
+        f.codigo_centro = CENTRO();   // ESTUDAN EN: o alumno é do centro do profe
         if (novo) {
           const { error } = await db.from("alumnos").insert(f);
-          // 23505 = xa existe: o alumno xa está no centro (doutro profe); só se liga contigo en REXISTRA
+          // 23505 = xa existe no centro (doutro profe): só se liga contigo en REXISTRA
           if (error && error.code !== "23505") throw new Error(error.message);
-        }
-        else await q(db.from("alumnos").update(f).eq("dni_expediente", f.dni_expediente));
-        // REXISTRA: o alumno queda ligado a este profe e grupo neste curso académico
+        } else await q(db.from("alumnos").update(f).eq("dni_expediente", f.dni_expediente));
         await q(db.from("rexistra").upsert({ dni_profe: profeActual.dni, dni_expediente: f.dni_expediente, curso_academico: CURSO_ACADEMICO, grupo }));
         pantallaAlumnado(grupo);
       } catch (e) { $("#al-msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
@@ -371,7 +429,7 @@
   }
 
   // =====================================================================
-  // PROBAS E BAREMOS  (PROBAS, TIPO DE RESULTADO, BAREMO)
+  // PROBAS E BAREMOS  (PROBAS, TIPO DE RESULTADO, BAREMO) — catálogo do departamento
   // =====================================================================
   async function pantallaProbas() {
     pantalla("🏃 Probas e baremos", `<div id="pr-corpo" class="suave">Cargando…</div>`);
@@ -389,7 +447,7 @@
               <td>${esc(p.medida)} (${esc(p.tipo_de_resultado.unidade)})</td><td>${esc(p.tipo_de_resultado.mellor_resultado)}</td>
               <td class="num">${p.intentos_permitidos}</td><td>${esc(p.marca_que_conta)}</td></tr>`).join("")}</tbody>
           </table></div>
-          <p class="suave">Toca unha proba para ver o seu baremo.</p>
+          <p class="suave">Toca unha proba para ver ou crear o seu baremo.</p>
           <div class="accions"><button class="primario" id="pr-nova">+ Nova proba</button></div>
           <div id="pr-form"></div>
         </div>
@@ -475,17 +533,18 @@
   }
 
   // =====================================================================
-  // CURSO E TRIMESTRES  (TRIMESTRE, AVALIACIÓN, CONTÉN, PERTENCEN A, AVALÍANSE)
+  // CURSO E TRIMESTRES  (TRIMESTRE, AVALIACIÓN, CONTÉN, PERTENCEN A, AVALÍANSE) — do meu centro
   // =====================================================================
   async function pantallaCurso() {
     pantalla("📅 Curso e trimestres", `<div id="cu-corpo" class="suave">Cargando…</div>`);
     const corpo = $("#cu-corpo");
     try {
+      const C = CENTRO();
       const [tri, ava, con, per, probas, gs] = await Promise.all([
         q(db.from("trimestre").select("*").eq("curso_academico", CURSO_ACADEMICO).order("numero")),
-        q(db.from("avaliacion").select("*").eq("curso_academico", CURSO_ACADEMICO).order("curso")),
-        q(db.from("conten").select("*").eq("curso_academico", CURSO_ACADEMICO)),
-        q(db.from("pertencen_a").select("*").eq("curso_academico", CURSO_ACADEMICO)),
+        q(db.from("avaliacion").select("*").eq("curso_academico", CURSO_ACADEMICO).eq("codigo_centro", C).order("curso")),
+        q(db.from("conten").select("*").eq("curso_academico", CURSO_ACADEMICO).eq("codigo_centro", C)),
+        q(db.from("pertencen_a").select("*").eq("curso_academico", CURSO_ACADEMICO).eq("codigo_centro", C)),
         q(db.from("probas").select("nome_proba, tipo").order("nome_proba")),
         grupos()
       ]);
@@ -507,7 +566,7 @@
         </div>
 
         <div class="caixa">
-          <h3 style="margin-top:0">② Cursos (1º ESO, 2º ESO…)</h3>
+          <h3 style="margin-top:0">② Cursos do teu centro (1º ESO, 2º ESO…)</h3>
           <p class="suave">${ava.map(a => `<span class="etiqueta">${esc(a.curso)} · avaliación final ${fmtData(a.data_avaliacion_final)}</span>`).join(" ") || "Aínda non hai cursos."}</p>
           <form id="f-ava"><div class="fila">
             <div><label>Curso</label><input name="curso" required placeholder="p. ex. 1º ESO"></div>
@@ -517,10 +576,10 @@
           <p class="suave">O nome do grupo ten que empezar polo curso: o grupo "1º ESO A" pertence ao curso "1º ESO".</p>
         </div>
 
-        ${ava.map((a, ia) => `<div class="caixa">
+        ${ava.map(a => `<div class="caixa">
           <h3 style="margin-top:0">③ ${esc(a.curso)}: que conta en cada trimestre</h3>
           <form class="f-pesos" data-curso="${esc(a.curso)}">
-            <p class="suave">Peso de cada trimestre na nota final (CONTÉN):</p>
+            <p class="suave">Peso de cada trimestre na nota final (CONTÉN). Se os tres teñen o mesmo peso, a nota final é a media simple.</p>
             <div class="fila">${[1, 2, 3].map(n => { const c = con.find(x => x.curso === a.curso && x.numero === n);
               return `<div><label>${n}º trimestre</label><input name="t${n}" inputmode="decimal" value="${c ? fmtNum(c.peso_trimestre) : ""}" ${triFeitos.includes(n) ? "" : 'disabled placeholder="crea o trimestre"'}></div>`; }).join("")}
               <div style="flex:0 0 auto"><button type="submit">Gardar pesos</button></div></div>
@@ -551,50 +610,45 @@
           <div id="pc-lista"></div>
         </div>`;
 
-      // ① trimestres
       $("#f-tri").addEventListener("submit", async ev => {
         ev.preventDefault();
         const f = Object.fromEntries(new FormData(ev.target));
         try { await q(db.from("trimestre").upsert({ curso_academico: CURSO_ACADEMICO, numero: Number(f.numero), data_inicio: f.data_inicio, data_fin: f.data_fin })); pantallaCurso(); }
         catch (e) { $("#tri-msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
       });
-      // ② cursos
       $("#f-ava").addEventListener("submit", async ev => {
         ev.preventDefault();
         const f = Object.fromEntries(new FormData(ev.target));
-        try { await q(db.from("avaliacion").upsert({ curso_academico: CURSO_ACADEMICO, curso: f.curso.trim(), data_avaliacion_final: f.data_avaliacion_final })); pantallaCurso(); }
+        try { await q(db.from("avaliacion").upsert({ curso_academico: CURSO_ACADEMICO, curso: f.curso.trim(), codigo_centro: C, data_avaliacion_final: f.data_avaliacion_final })); pantallaCurso(); }
         catch (e) { $("#ava-msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
       });
-      // ③ pesos dos trimestres (CONTÉN)
       corpo.querySelectorAll(".f-pesos").forEach(fm => fm.addEventListener("submit", async ev => {
         ev.preventDefault();
         const curso = fm.dataset.curso;
         const filas = triFeitos.map(n => ({ n, v: fm.elements["t" + n].value.trim().replace(",", ".") })).filter(x => x.v !== "")
-          .map(x => ({ curso_academico: CURSO_ACADEMICO, numero: x.n, curso, peso_trimestre: Number(x.v) }));
+          .map(x => ({ curso_academico: CURSO_ACADEMICO, numero: x.n, curso, codigo_centro: C, peso_trimestre: Number(x.v) }));
         try {
           if (filas.some(f => !(f.peso_trimestre > 0))) throw new Error("os pesos teñen que ser números maiores que 0");
           if (filas.length) await q(db.from("conten").upsert(filas));
           fm.querySelector(".msx").innerHTML = aviso("ok", "Pesos gardados.");
         } catch (e) { fm.querySelector(".msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
       }));
-      // ③ probas de cada trimestre (PERTENCEN A)
       corpo.querySelectorAll(".f-per").forEach(fm => fm.addEventListener("submit", async ev => {
         ev.preventDefault();
         const f = Object.fromEntries(new FormData(fm));
         try {
           const peso = Number(f.peso_probas.replace(",", "."));
           if (!(peso > 0)) throw new Error("o peso ten que ser un número maior que 0");
-          await q(db.from("pertencen_a").upsert({ nome_proba: f.nome_proba, curso_academico: CURSO_ACADEMICO, curso: fm.dataset.curso, trimestre: Number(f.trimestre), peso_probas: peso }));
+          await q(db.from("pertencen_a").upsert({ nome_proba: f.nome_proba, curso_academico: CURSO_ACADEMICO, curso: fm.dataset.curso, codigo_centro: C, trimestre: Number(f.trimestre), peso_probas: peso }));
           pantallaCurso();
         } catch (e) { fm.querySelector(".msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
       }));
       corpo.querySelectorAll("[data-quitar]").forEach(a => a.addEventListener("click", async ev => {
         ev.preventDefault();
         const k = JSON.parse(a.dataset.quitar);
-        try { await q(db.from("pertencen_a").delete().match({ ...k, curso_academico: CURSO_ACADEMICO })); pantallaCurso(); }
-        catch (e) { alert("Non se puido quitar: " + e.message); }
+        try { await q(db.from("pertencen_a").delete().match({ ...k, curso_academico: CURSO_ACADEMICO, codigo_centro: C })); pantallaCurso(); }
+        catch (e) { a.closest(".caixa").insertAdjacentHTML("beforeend", aviso("erro", "Non se puido quitar: " + e.message)); }
       }));
-      // ④ porcentaxes (AVALÍANSE)
       const btn = $("#pc-abrir");
       if (btn) btn.addEventListener("click", () => editarPorcentaxes($("#pc-grupo").value, Number($("#pc-trim").value)));
     } catch (e) { erroEn(corpo, e); }
@@ -617,7 +671,7 @@
         </div>
         <div class="tabla-envoltorio" style="margin-top:10px"><table>
           <thead><tr><th>Alumno/a</th><th class="num">Físicas</th><th class="num">Escritas</th><th class="num">Diaria</th><th class="num">Suma</th></tr></thead>
-          <tbody>${lista.map(a => `<tr data-a="${esc(a.dni_expediente)}"><td>${esc(a.nome_apelidos)}</td>
+          <tbody>${lista.map(a => `<tr data-a="${esc(a.dni_expediente)}"><td>${esc(nomeLista(a))}</td>
             ${K.map(k => `<td class="num"><input class="pc" data-k="${k}" inputmode="decimal" value="${val(a, k)}"></td>`).join("")}
             <td class="num suma"></td></tr>`).join("")}</tbody>
         </table></div>
@@ -625,9 +679,9 @@
         <div id="pc-msx"></div>`;
       const num = v => Number(String(v).trim().replace(",", "."));
       const sumas = () => caixa.querySelectorAll("tr[data-a]").forEach(tr => {
-        const s = [...tr.querySelectorAll("input.pc")].reduce((t, i) => t + (i.value.trim() === "" ? 0 : num(i.value)), 0);
-        const vacio = [...tr.querySelectorAll("input.pc")].every(i => i.value.trim() === "");
-        tr.querySelector(".suma").innerHTML = vacio ? '<span class="suave">—</span>' : `<span class="${s === 100 ? "ok" : "erro"}">${fmtNum(s)}</span>`;
+        const ins = [...tr.querySelectorAll("input.pc")];
+        const s = ins.reduce((t, i) => t + (i.value.trim() === "" ? 0 : num(i.value)), 0);
+        tr.querySelector(".suma").innerHTML = ins.every(i => i.value.trim() === "") ? '<span class="suave">—</span>' : `<span class="${s === 100 ? "ok" : "erro"}">${fmtNum(s)}</span>`;
       });
       caixa.addEventListener("input", sumas);
       sumas();
@@ -637,8 +691,7 @@
         sumas();
       });
       $("#pc-gardar").addEventListener("click", async () => {
-        const filas = [];
-        let mal = 0;
+        const filas = []; let mal = 0;
         caixa.querySelectorAll("tr[data-a]").forEach(tr => {
           const ins = [...tr.querySelectorAll("input.pc")];
           if (ins.every(i => i.value.trim() === "")) return; // sen poñer: non se garda (non queda baleiro)
@@ -656,7 +709,73 @@
   }
 
   // =====================================================================
+  // PROGRAMACIÓN  (CLASES DIARIAS planificadas con antelación + IMPARTE)
+  // =====================================================================
+  async function pantallaProgramacion(grupoSel) {
+    pantalla("🗓️ Programación", `<div id="pg-corpo" class="suave">Cargando…</div>`);
+    const corpo = $("#pg-corpo");
+    try {
+      const gs = await grupos();
+      corpo.className = "";
+      if (!gs.length) return semGrupos(corpo);
+      grupoSel = grupoSel && gs.includes(grupoSel) ? grupoSel : gs[0];
+      const sesions = await q(db.from("clases_diarias").select("*").eq("codigo_centro", CENTRO()).eq("grupo", grupoSel).order("data_hora"));
+      const proximas = sesions.filter(s => s.data_hora.slice(0, 10) >= hoxe()), pasadas = sesions.filter(s => s.data_hora.slice(0, 10) < hoxe());
+      const fila = s => `<tr><td>${diaSemana(s.data_hora)} ${fmtDataHora(s.data_hora)}</td><td>${esc(s.obxectivo)}</td><td><span class="etiqueta">${esc(s.tipo_de_clase)}</span></td><td>${esc(s.lugar)}</td></tr>`;
+      corpo.innerHTML = `
+        <div class="caixa">
+          <div class="fila"><div><label>Grupo</label><select id="pg-grupo">${opcions(gs, grupoSel)}</select></div></div>
+        </div>
+        <div class="caixa">
+          <h3 style="margin-top:0">Nova sesión para ${esc(grupoSel)}</h3>
+          <form id="f-pg">
+            <div class="fila">
+              <div><label>Data</label><input name="data" type="date" required value="${hoxe()}"></div>
+              <div><label>Hora</label><input name="hora" type="time" required value="09:00"></div>
+              <div><label>Lugar</label><input name="lugar" required placeholder="p. ex. Pavillón"></div>
+            </div>
+            <div class="fila">
+              <div><label>Obxectivo da sesión</label><input name="obxectivo" required placeholder="p. ex. Resistencia aeróbica"></div>
+              <div><label>Tipo de clase</label><input name="tipo_de_clase" list="tipos-clase" required><datalist id="tipos-clase">${TIPOS_CLASE.map(t => `<option value="${esc(t)}">`).join("")}</datalist></div>
+            </div>
+            <div class="fila">
+              <div><label>Repetir cada semana ata (opcional)</label><input name="ata" type="date"></div>
+            </div>
+            <div class="accions"><button class="primario" type="submit">Gardar na programación</button></div>
+            <div id="pg-msx"></div>
+          </form>
+        </div>
+        <div class="caixa">
+          <h3 style="margin-top:0">Próximas sesións (${proximas.length})</h3>
+          <div class="tabla-envoltorio"><table><thead><tr><th>Día</th><th>Obxectivo</th><th>Tipo</th><th>Lugar</th></tr></thead>
+          <tbody>${proximas.map(fila).join("") || '<tr><td colspan="4" class="suave">Non hai sesións programadas.</td></tr>'}</tbody></table></div>
+          ${pasadas.length ? `<details style="margin-top:10px"><summary>Sesións pasadas (${pasadas.length})</summary><div class="tabla-envoltorio"><table><tbody>${pasadas.reverse().map(fila).join("")}</tbody></table></div></details>` : ""}
+        </div>`;
+      $("#pg-grupo").addEventListener("change", e => pantallaProgramacion(e.target.value));
+      $("#f-pg").addEventListener("submit", async ev => {
+        ev.preventDefault();
+        const f = Object.fromEntries(new FormData(ev.target));
+        try {
+          const datas = [f.data];
+          if (f.ata) {
+            if (f.ata < f.data) throw new Error("a data final da repetición é anterior á primeira sesión");
+            const d = new Date(f.data + "T12:00:00");
+            while (true) { d.setDate(d.getDate() + 7); const s = d.toISOString().slice(0, 10); if (s > f.ata) break; datas.push(s); }
+          }
+          const funcion = await miñaFuncion(grupoSel);
+          const filas = datas.map(d => ({ data_hora: `${d}T${f.hora}:00`, grupo: grupoSel, codigo_centro: CENTRO(), obxectivo: f.obxectivo.trim(), tipo_de_clase: f.tipo_de_clase.trim(), lugar: f.lugar.trim() }));
+          await q(db.from("clases_diarias").upsert(filas));
+          await q(db.from("imparte").upsert(filas.map(c => ({ dni_profe: profeActual.dni, data_hora: c.data_hora, grupo: c.grupo, codigo_centro: c.codigo_centro, funcion }))));
+          pantallaProgramacion(grupoSel);
+        } catch (e) { $("#pg-msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
+      });
+    } catch (e) { erroEn(corpo, e); }
+  }
+
+  // =====================================================================
   // CLASE DE HOXE  (CLASES DIARIAS, IMPARTE, ASISTEN A)
+  // Escolles grupo; a data e hora son as de agora (pódense cambiar) e a app
+  // busca soa a sesión programada: obxectivo, tipo de clase e lugar.
   // =====================================================================
   const ITEMS = [
     ["puntualidade", "Puntualidade", 2], ["roupa_axeitada_hixiene", "Roupa e hixiene", 3],
@@ -677,53 +796,61 @@
         <div class="caixa">
           <div class="fila">
             <div><label>Grupo</label><select id="cl-grupo">${opcions(gs)}</select></div>
-            <div><label>Clase</label><select id="cl-sesion"></select></div>
+            <div><label>Data e hora</label><input id="cl-data" type="datetime-local" value="${agoraLocal()}"></div>
           </div>
-          <div id="cl-nova" hidden>
-            <div class="fila">
-              <div><label>Data e hora</label><input id="cl-data" type="datetime-local" value="${agoraLocal()}"></div>
-              <div><label>Lugar</label><input id="cl-lugar" value="Pavillón"></div>
-            </div>
-            <label>Obxectivo da sesión</label><input id="cl-obx" placeholder="p. ex. Resistencia aeróbica">
-          </div>
-          <div class="accions"><button class="primario" id="cl-abrir">Abrir clase</button></div>
+          <div id="cl-sesion" style="margin-top:12px"></div>
         </div>
         <div id="cl-lista"></div>`;
-      const cargarSesions = async () => {
-        const g = $("#cl-grupo").value;
-        const ses = await q(db.from("clases_diarias").select("*").eq("grupo", g).order("data_hora", { ascending: false }).limit(15));
-        $("#cl-sesion").innerHTML = `<option value="">+ Nova clase</option>` +
-          ses.map(s => `<option value="${esc(s.data_hora)}">${fmtDataHora(s.data_hora)} · ${esc(s.obxectivo)}</option>`).join("");
-        $("#cl-nova").hidden = false;
+      const buscar = async () => {
+        $("#cl-lista").innerHTML = "";
+        const grupo = $("#cl-grupo").value, dt = $("#cl-data").value;
+        const caixa = $("#cl-sesion");
+        if (!dt) { caixa.innerHTML = ""; return; }
+        const dia = dt.slice(0, 10);
+        const doDia = await q(db.from("clases_diarias").select("*").eq("codigo_centro", CENTRO()).eq("grupo", grupo)
+          .gte("data_hora", dia + "T00:00:00").lte("data_hora", dia + "T23:59:59").order("data_hora"));
+        const minutos = s => { const [h, m] = s.slice(11, 16).split(":").map(Number); return h * 60 + m; };
+        const obx = minutos(dt + ":00");
+        const sesion = doDia.slice().sort((a, b) => Math.abs(minutos(a.data_hora) - obx) - Math.abs(minutos(b.data_hora) - obx))[0];
+        if (sesion) {
+          caixa.innerHTML = `<div class="aviso ok"><strong>Sesión programada · ${fmtDataHora(sesion.data_hora)}</strong><br>
+            🎯 ${esc(sesion.obxectivo)} · <span class="etiqueta">${esc(sesion.tipo_de_clase)}</span> · 📍 ${esc(sesion.lugar)}</div>
+            ${doDia.length > 1 ? `<p class="suave">Este día hai ${doDia.length} sesións deste grupo; collín a máis próxima á hora indicada.</p>` : ""}
+            <div class="accions"><button class="primario" id="cl-avaliar">Pasar lista e avaliar</button></div>`;
+          $("#cl-avaliar").addEventListener("click", () => avaliarClase(grupo, sesion.data_hora));
+        } else {
+          caixa.innerHTML = `${aviso("info", "Non hai ningunha sesión programada para este grupo neste día. Podes crear unha agora:")}
+            <div class="fila">
+              <div><label>Obxectivo</label><input id="cl-obx"></div>
+              <div><label>Tipo de clase</label><input id="cl-tipo" list="tipos-clase2"><datalist id="tipos-clase2">${TIPOS_CLASE.map(t => `<option value="${esc(t)}">`).join("")}</datalist></div>
+              <div><label>Lugar</label><input id="cl-lugar" value="Pavillón"></div>
+            </div>
+            <div class="accions"><button class="primario" id="cl-crear">Crear a clase e avaliar</button></div><div id="cl-msx0"></div>`;
+          $("#cl-crear").addEventListener("click", async () => {
+            const obxectivo = $("#cl-obx").value.trim(), tipo = $("#cl-tipo").value.trim(), lugar = $("#cl-lugar").value.trim();
+            try {
+              if (!obxectivo || !tipo || !lugar) throw new Error("escribe o obxectivo, o tipo de clase e o lugar");
+              const dataHora = dt + ":00";
+              await q(db.from("clases_diarias").upsert({ data_hora: dataHora, grupo, codigo_centro: CENTRO(), obxectivo, tipo_de_clase: tipo, lugar }));
+              await q(db.from("imparte").upsert({ dni_profe: profeActual.dni, data_hora: dataHora, grupo, codigo_centro: CENTRO(), funcion: await miñaFuncion(grupo) }));
+              buscar();
+            } catch (e) { $("#cl-msx0").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
+          });
+        }
       };
-      $("#cl-grupo").addEventListener("change", () => { $("#cl-lista").innerHTML = ""; cargarSesions(); });
-      $("#cl-sesion").addEventListener("change", e => $("#cl-nova").hidden = !!e.target.value);
-      $("#cl-abrir").addEventListener("click", async () => {
-        const grupo = $("#cl-grupo").value;
-        let dataHora = $("#cl-sesion").value;
-        try {
-          if (!dataHora) {
-            const obx = $("#cl-obx").value.trim(), lugar = $("#cl-lugar").value.trim();
-            if (!obx || !lugar) throw new Error("escribe o obxectivo e o lugar da clase");
-            dataHora = $("#cl-data").value + ":00";
-            await q(db.from("clases_diarias").upsert({ data_hora: dataHora, grupo, obxectivo: obx, lugar }));
-            if (profeActual) await q(db.from("imparte").upsert({ dni_profe: profeActual.dni, data_hora: dataHora, grupo, funcion: "Titular" }));
-            await cargarSesions();
-            $("#cl-sesion").value = dataHora; $("#cl-nova").hidden = true;
-          }
-          await avaliarClase(grupo, dataHora);
-        } catch (e) { $("#cl-lista").innerHTML = aviso("erro", "Erro: " + e.message); }
-      });
-      await cargarSesions();
+      $("#cl-grupo").addEventListener("change", buscar);
+      $("#cl-data").addEventListener("change", buscar);
+      buscar();
     } catch (e) { erroEn(corpo, e); }
   }
 
   async function avaliarClase(grupo, dataHora) {
     const caixa = $("#cl-lista");
     caixa.innerHTML = `<div class="caixa suave">Cargando alumnado…</div>`;
+    const C = CENTRO();
     const [lista, feitos] = await Promise.all([
       alumnosDoGrupo(grupo),
-      q(db.from("asisten_a").select("*").eq("grupo", grupo).eq("data_hora", dataHora))
+      q(db.from("asisten_a").select("*").eq("grupo", grupo).eq("codigo_centro", C).eq("data_hora", dataHora))
     ]);
     const xaGardada = feitos.length > 0;
     // Valores por defecto: todo ben, para que o profe só toque as excepcións (entrada rápida).
@@ -736,10 +863,10 @@
     const pintar = () => {
       caixa.innerHTML = `<div class="caixa">
         <p class="suave">${xaGardada ? "Esta clase xa estaba avaliada: podes corrixila." : "Por defecto está todo ben: toca só o que non."}
-        Se alguén faltou, márcao e non se garda a súa fila (non vai baleira).</p>
+        Lista por apelidos. Se alguén faltou, márcao e non se garda a súa fila (non vai baleira).</p>
         ${lista.map(a => { const e = estado[a.dni_expediente]; return `
           <div class="alumno-clase ${e.faltou ? "faltou" : ""}">
-            <div class="nome"><span>${esc(a.nome_apelidos)}</span>
+            <div class="nome"><span>${esc(nomeLista(a))}</span>
               <button class="pequeno" data-faltou="${esc(a.dni_expediente)}">${e.faltou ? "Faltou ✗" : "Presente ✓"}</button></div>
             <div class="items">${ITEMS.map(([k, nome, n]) => `<div class="item"><span>${nome}</span><span class="eleccion">${SIMBOLOS[n].map(([s, v]) =>
               `<button class="${e[k] === v ? "activo" : ""}" data-a="${esc(a.dni_expediente)}" data-k="${k}" data-v="${v}" title="${nome}">${s}</button>`).join("")}</span></div>`).join("")}</div>
@@ -752,16 +879,19 @@
         try {
           const presentes = lista.filter(a => !estado[a.dni_expediente].faltou);
           const ausentes = lista.filter(a => estado[a.dni_expediente].faltou).map(a => a.dni_expediente);
+          // IMPARTE: queda rexistrado que este profe deu (ou axudou) nesta clase
+          await q(db.from("imparte").upsert({ dni_profe: profeActual.dni, data_hora: dataHora, grupo, codigo_centro: C, funcion: await miñaFuncion(grupo) }));
           if (presentes.length) await q(db.from("asisten_a").upsert(presentes.map(a => ({
-            dni_expediente: a.dni_expediente, data_hora: dataHora, grupo,
+            dni_expediente: a.dni_expediente, data_hora: dataHora, grupo, codigo_centro: C,
             ...Object.fromEntries(ITEMS.map(([k]) => [k, estado[a.dni_expediente][k]]))
           }))));
-          if (ausentes.length) await q(db.from("asisten_a").delete().eq("grupo", grupo).eq("data_hora", dataHora).in("dni_expediente", ausentes));
+          if (ausentes.length) await q(db.from("asisten_a").delete().eq("grupo", grupo).eq("codigo_centro", C).eq("data_hora", dataHora).in("dni_expediente", ausentes));
           $("#cl-msx").innerHTML = aviso("ok", `Gardado: ${presentes.length} presentes, ${ausentes.length} faltas.`);
         } catch (e) { $("#cl-msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
       });
     };
     pintar();
+    caixa.scrollIntoView({ behavior: "smooth" });
   }
 
   // =====================================================================
@@ -789,18 +919,16 @@
         const p = probas.find(x => x.nome_proba === $("#pd-proba").value);
         const caixa = $("#pd-lista");
         try {
-          const [lista, feitas] = await Promise.all([
-            alumnosDoGrupo(grupo),
-            q(db.from("realizan").select("*").eq("nome_proba", p.nome_proba).eq("data", data))
-          ]);
+          const lista = await alumnosDoGrupo(grupo);
+          const feitas = lista.length ? await q(db.from("realizan").select("*").eq("nome_proba", p.nome_proba).eq("data", data).in("dni_expediente", lista.map(a => a.dni_expediente))) : [];
           const n = p.intentos_permitidos, u = p.tipo_de_resultado.unidade;
           const valor = (dni, i) => { const r = feitas.find(x => x.dni_expediente === dni && x.n_intento === i); return r ? r.marca : ""; };
           caixa.innerHTML = `<div class="caixa">
             <p class="suave">${esc(p.nome_proba)} · ${n} intento${n > 1 ? "s" : ""} · en ${esc(u)} · mellor ${esc(p.tipo_de_resultado.mellor_resultado.toLowerCase())}.
             Cada intento gárdase como unha fila. Deixa en branco quen non a fixo.</p>
             <div class="tabla-envoltorio"><table>
-              <thead><tr><th>Alumno/a</th>${Array.from({ length: n }, (_, i) => `<th class="num">Intento ${i + 1}</th>`).join("")}</tr></thead>
-              <tbody>${lista.map(a => `<tr><td>${esc(a.nome_apelidos)}</td>${Array.from({ length: n }, (_, i) =>
+              <thead><tr><th>Apelidos, Nome</th>${Array.from({ length: n }, (_, i) => `<th class="num">Intento ${i + 1}</th>`).join("")}</tr></thead>
+              <tbody>${lista.map(a => `<tr><td>${esc(nomeLista(a))}</td>${Array.from({ length: n }, (_, i) =>
                 `<td class="num"><input class="marca" inputmode="decimal" data-a="${esc(a.dni_expediente)}" data-i="${i + 1}" value="${esc(valor(a.dni_expediente, i + 1))}"></td>`).join("")}</tr>`).join("")}</tbody>
             </table></div>
             <div class="accions"><button class="primario" id="pd-gardar">Gardar marcas</button></div>
@@ -825,8 +953,7 @@
   }
 
   // =====================================================================
-  // NOTAS  (calcúlanse, non se gardan: AVALÍANSE, PERTENCEN A, CONTÉN, BAREMO,
-  //         REALIZAN e ASISTEN A)
+  // NOTAS  (calcúlanse, non se gardan)
   // =====================================================================
   const MAX_DIARIA = 3 * 1 + 4 * 2; // 3 ítems 👍/👎 (máx 1) + 4 ítems ✅🟡❌ (máx 2) = 11
 
@@ -865,7 +992,7 @@
       const dias = asi.filter(x => x.dni_expediente === a.dni_expediente && enTrim(x.data_hora));
       const diaria = dias.length ? dias.reduce((s, x) => s + ITEMS.reduce((ss, [k]) => ss + x[k], 0), 0) / (dias.length * MAX_DIARIA) * 10 : null;
       const pc = avl.find(x => x.dni_expediente === a.dni_expediente && x.numero === numero);
-      let nota = null, falta = [];
+      let nota = null; const falta = [];
       if (!pc) falta.push("porcentaxes");
       if (fis == null) falta.push("probas físicas");
       if (escr == null) falta.push("probas escritas");
@@ -886,51 +1013,63 @@
         <div class="caixa">
           <div class="fila">
             <div><label>Grupo</label><select id="no-grupo">${opcions(gs)}</select></div>
-            <div><label>Trimestre</label><select id="no-trim"><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option></select></div>
+            <div><label>Que queres ver</label><select id="no-trim">
+              <option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option>
+              <option value="final">Nota final (os 3 trimestres)</option></select></div>
           </div>
           <div class="accions"><button class="primario" id="no-calc">Calcular notas</button></div>
         </div>
         <div id="no-res"></div>`;
       $("#no-calc").addEventListener("click", async () => {
-        const grupo = $("#no-grupo").value, numero = Number($("#no-trim").value), res = $("#no-res");
+        const grupo = $("#no-grupo").value, vista = $("#no-trim").value, res = $("#no-res");
         res.innerHTML = `<div class="caixa suave">Calculando…</div>`;
         try {
           const curso = await cursoDoGrupo(grupo);
-          if (!curso) throw new Error(`o grupo ${grupo} non corresponde a ningún curso de AVALIACIÓN`);
+          if (!curso) throw new Error(`o grupo ${grupo} non corresponde a ningún curso do teu centro (Curso e trimestres → ②)`);
           const lista = await alumnosDoGrupo(grupo);
-          const dnis = lista.map(a => a.dni_expediente);
+          const dnis = lista.map(a => a.dni_expediente), C = CENTRO();
           const [tri, probas, baremo, per, avl, rea, asi, con] = await Promise.all([
             q(db.from("trimestre").select("*").eq("curso_academico", CURSO_ACADEMICO)),
             q(db.from("probas").select("*, tipo_de_resultado(*)")),
             q(db.from("baremo").select("*")),
-            q(db.from("pertencen_a").select("*").eq("curso_academico", CURSO_ACADEMICO)),
+            q(db.from("pertencen_a").select("*").eq("curso_academico", CURSO_ACADEMICO).eq("codigo_centro", C)),
             q(db.from("avalianse").select("*").eq("curso_academico", CURSO_ACADEMICO).in("dni_expediente", dnis)),
             q(db.from("realizan").select("*").in("dni_expediente", dnis)),
-            q(db.from("asisten_a").select("*").eq("grupo", grupo)),
-            q(db.from("conten").select("*").eq("curso_academico", CURSO_ACADEMICO).eq("curso", curso))
+            q(db.from("asisten_a").select("*").eq("grupo", grupo).eq("codigo_centro", C)),
+            q(db.from("conten").select("*").eq("curso_academico", CURSO_ACADEMICO).eq("curso", curso).eq("codigo_centro", C))
           ]);
           const comun = { tri, probas, baremo, per, avl, rea, asi };
-          const filas = await calcularNotas(grupo, numero, curso, lista, comun);
-          // Nota final: media dos trimestres con nota, ponderada polo peso de CONTÉN
           const porTrim = {};
-          for (const n of [1, 2, 3]) porTrim[n] = n === numero ? filas : await calcularNotas(grupo, n, curso, lista, comun);
+          for (const n of [1, 2, 3]) porTrim[n] = await calcularNotas(grupo, n, curso, lista, comun);
           const pesoT = n => Number((con.find(c => c.numero === n) || {}).peso_trimestre || 0);
+          const finalDe = i => mediaPonderada([1, 2, 3].map(n => [porTrim[n][i].nota, pesoT(n)]));
+          const pesosTxt = [1, 2, 3].map(n => `${n}º: ${pesoT(n) ? fmtNum(pesoT(n)) : "sen peso"}`).join(" · ");
+
+          if (vista === "final") {
+            res.innerHTML = `<div class="caixa">
+              <p class="suave">${esc(curso)} · Nota final: media dos trimestres co peso de cada un (CONTÉN → ${pesosTxt}). Se aínda falta algún trimestre, a final é provisional e usa só os que xa teñen nota.</p>
+              <div class="tabla-envoltorio"><table>
+                <thead><tr><th>Apelidos, Nome</th><th class="num">1º trim.</th><th class="num">2º trim.</th><th class="num">3º trim.</th><th class="num">Nota final</th></tr></thead>
+                <tbody>${lista.map((a, i) => { const nT = [1, 2, 3].map(n => porTrim[n][i].nota); const prov = nT.some(n => n == null);
+                  return `<tr><td>${esc(nomeLista(a))}</td>${nT.map(n => `<td class="num">${notaHTML(n)}</td>`).join("")}
+                  <td class="num">${notaHTML(finalDe(i))}${prov && finalDe(i) != null ? ' <span class="suave" style="font-size:.75rem">prov.</span>' : ""}</td></tr>`; }).join("")}</tbody>
+              </table></div></div>`;
+            return;
+          }
+          const numero = Number(vista), filas = porTrim[numero];
           res.innerHTML = `<div class="caixa">
-            <p class="suave">${esc(curso)} · ${numero}º trimestre. As notas calcúlanse cada vez a partir das marcas, os baremos, os pesos e os porcentaxes: non se gardan, así sempre están ao día.
-            Toca un alumno para ver o detalle.</p>
+            <p class="suave">${esc(curso)} · ${numero}º trimestre. As notas calcúlanse cada vez a partir das marcas, os baremos, os pesos e os porcentaxes: non se gardan, así sempre están ao día. Toca un alumno para ver o detalle.</p>
             <div class="tabla-envoltorio"><table>
-              <thead><tr><th>Alumno/a</th><th class="num">Físicas</th><th class="num">Escritas</th><th class="num">Diaria</th><th class="num">Trimestre</th><th class="num">Final*</th></tr></thead>
-              <tbody>${filas.map((f, i) => {
-                const final = mediaPonderada([1, 2, 3].map(n => [porTrim[n][i].nota, pesoT(n)]));
-                return `<tr class="clicable" data-i="${i}"><td>${esc(f.alumno.nome_apelidos)}${f.falta.length ? `<br><span class="suave" style="font-size:.8rem">Falta: ${f.falta.join(", ")}</span>` : ""}</td>
+              <thead><tr><th>Apelidos, Nome</th><th class="num">Físicas</th><th class="num">Escritas</th><th class="num">Diaria</th><th class="num">Trimestre</th><th class="num">Final*</th></tr></thead>
+              <tbody>${filas.map((f, i) => `<tr class="clicable" data-i="${i}"><td>${esc(nomeLista(f.alumno))}${f.falta.length ? `<br><span class="suave" style="font-size:.8rem">Falta: ${f.falta.join(", ")}</span>` : ""}</td>
                   <td class="num">${notaHTML(f.fis)}</td><td class="num">${notaHTML(f.escr)}</td><td class="num">${notaHTML(f.diaria)}</td>
-                  <td class="num">${notaHTML(f.nota)}</td><td class="num">${notaHTML(final)}</td></tr>`; }).join("")}</tbody>
+                  <td class="num">${notaHTML(f.nota)}</td><td class="num">${notaHTML(finalDe(i))}</td></tr>`).join("")}</tbody>
             </table></div>
-            <p class="suave">* Nota final provisional: media dos trimestres que xa teñen nota, co peso de cada trimestre (CONTÉN).</p>
+            <p class="suave">* Nota final provisional: media dos trimestres que xa teñen nota, co peso de cada trimestre (${pesosTxt}).</p>
           </div><div id="no-detalle"></div>`;
           res.querySelectorAll("tr[data-i]").forEach(tr => tr.addEventListener("click", () => {
             const f = filas[Number(tr.dataset.i)];
-            $("#no-detalle").innerHTML = `<div class="caixa"><h3 style="margin-top:0">${esc(f.alumno.nome_apelidos)}</h3>
+            $("#no-detalle").innerHTML = `<div class="caixa"><h3 style="margin-top:0">${esc(nomeLista(f.alumno))}</h3>
               <p class="suave">Porcentaxes: físicas ${f.pc ? fmtNum(f.pc.porcentaxe_probas_fisicas) : "—"} % · escritas ${f.pc ? fmtNum(f.pc.porcentaxe_probas_escritas) : "—"} % · diaria ${f.pc ? fmtNum(f.pc.porcentaxe_avaliacion_diaria) : "—"} %</p>
               <div class="tabla-envoltorio"><table><thead><tr><th>Proba</th><th class="num">Peso</th><th class="num">Marca que conta</th><th class="num">Nota</th></tr></thead>
               <tbody>${f.detalle.map(d => `<tr><td>${esc(d.proba.nome_proba)} <span class="etiqueta">${esc(d.proba.tipo)}</span></td><td class="num">${fmtNum(d.proba.peso)}</td>
@@ -943,9 +1082,10 @@
   }
 
   // =====================================================================
-  // NAVEGACIÓN
+  // NAVEGACIÓN E SESIÓN
   // =====================================================================
-  const RUTAS = { menu: pantallaMenu, alumnado: () => pantallaAlumnado(), probas: pantallaProbas, curso: pantallaCurso, clase: pantallaClase, "probas-dia": pantallaProbasDia, notas: pantallaNotas };
+  const RUTAS = { menu: pantallaMenu, alumnado: () => pantallaAlumnado(), probas: pantallaProbas, curso: pantallaCurso, clase: pantallaClase,
+                  "probas-dia": pantallaProbasDia, notas: pantallaNotas, programacion: () => pantallaProgramacion() };
   let sesion = null;
   function navegar() {
     if (!sesion) return pantallaLogin();
@@ -970,7 +1110,7 @@
       try { profeActual = await cargarProfe(s.user.email); $("#estado").innerHTML = '<span class="ok">● Conectada a Supabase</span>'; }
       catch (e) { $("#estado").innerHTML = '<span class="erro">● Erro de Supabase</span>'; }
     }
-    if (!s) { profeActual = null; comprobarConexion(); }
+    if (!s) { profeActual = null; centroActual = null; comprobarConexion(); }
     if (primeiraVez || tiña !== !!s) { primeiraVez = false; navegar(); }
   }
   // Non se chama a Supabase dentro do aviso de sesión directamente (recomendación de supabase-js).
