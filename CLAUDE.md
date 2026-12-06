@@ -31,6 +31,20 @@ Modelo E-C para o Editor E-R do profesor: `docs/modelo-ec.json` (17 táboas; ima
 4. Cloudflare: esperar ~1 minuto e comprobar a URL (debe saír a versión nova e "● Conectada a Supabase").
 5. Se cambiou o modelo: JSON novo para o Editor E-R.
 
+## MODO EXPOSICIÓN (exposición de 5–10 minutos)
+Se María escribe **"MODO EXPOSICIÓN"** xunto co cambio, iso xa conta como o seu "si" para todo
+(tamén para Supabase). Entón:
+1. Facer o cambio seguido, sen parar a preguntar, nesta orde:
+   Supabase (migración + ficheiro) → `public/index.html` (subir versión) → commit e push → Cloudflare.
+2. O diagrama (imaxe) e o JSON do Editor E-R fanse **ao final**, se cambiou o modelo; seguen as regras 3 e 4.
+3. Respostas curtas: que cambiou en cada conexión (Supabase / GitHub / Cloudflare / app) e o número de versión.
+4. Probas mínimas: comprobar a sintaxe do JavaScript e que a URL amosa a versión nova; nada de probas longas.
+5. Se Supabase fai a súa propia pregunta de confirmación, avisar a María para que a conteste ao momento.
+
+Se escribe **"prepárate para a exposición"**: clonar/actualizar o repositorio, comprobar que Supabase
+responde (espertalo se está en pausa), que a URL de Cloudflare amosa a última versión e que o despregue
+está ao día; responder só "Listo" e o estado das tres conexións.
+
 ## Datos de exemplo
 - Profe de demostración: **Xoán Pereira Lago**, `xoan.pereira@centro.exemplo`, DNI ficticio `00000000T`,
   Centro de exemplo (`99999999`, Lugo). 10 grupos: 1º ESO A, 2º ESO A, 3º ESO A e C, 4º ESO A, B e E, 1º BAC A, B e C.
