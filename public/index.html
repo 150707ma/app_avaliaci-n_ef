@@ -113,7 +113,7 @@
     <div id="contido"></div>
 
     <div class="pe">
-      <span>Grupo 30 · Versión 5</span>
+      <span>Grupo 30 · Versión 6</span>
       <span id="estado">Comprobando a conexión cos datos…</span>
     </div>
   </main>
@@ -720,6 +720,7 @@
       if (!gs.length) return semGrupos(corpo);
       grupoSel = grupoSel && gs.includes(grupoSel) ? grupoSel : gs[0];
       const sesions = await q(db.from("clases_diarias").select("*").eq("codigo_centro", CENTRO()).eq("grupo", grupoSel).order("data_hora"));
+      const probasNomes = (await q(db.from("probas").select("nome_proba").order("nome_proba"))).map(p => p.nome_proba);
       const proximas = sesions.filter(s => s.data_hora.slice(0, 10) >= hoxe()), pasadas = sesions.filter(s => s.data_hora.slice(0, 10) < hoxe());
       const fila = s => `<tr><td>${diaSemana(s.data_hora)} ${fmtDataHora(s.data_hora)}</td><td>${esc(s.obxectivo)}</td><td><span class="etiqueta">${esc(s.tipo_de_clase)}</span></td><td>${esc(s.lugar)}</td></tr>`;
       corpo.innerHTML = `
@@ -739,6 +740,9 @@
               <div><label>Tipo de clase</label><input name="tipo_de_clase" list="tipos-clase" required><datalist id="tipos-clase">${TIPOS_CLASE.map(t => `<option value="${esc(t)}">`).join("")}</datalist></div>
             </div>
             <div class="fila">
+              <div><label>É unha sesión de avaliación? Escolle a proba (opcional)</label><select id="pg-proba"><option value="">Non, é unha clase normal</option>${opcions(probasNomes)}</select></div>
+            </div>
+            <div class="fila">
               <div><label>Repetir cada semana ata (opcional)</label><input name="ata" type="date"></div>
             </div>
             <div class="accions"><button class="primario" type="submit">Gardar na programación</button></div>
@@ -752,6 +756,11 @@
           ${pasadas.length ? `<details style="margin-top:10px"><summary>Sesións pasadas (${pasadas.length})</summary><div class="tabla-envoltorio"><table><tbody>${pasadas.reverse().map(fila).join("")}</tbody></table></div></details>` : ""}
         </div>`;
       $("#pg-grupo").addEventListener("change", e => pantallaProgramacion(e.target.value));
+      // Unha sesión de avaliación chámase "Avaliación: <proba>": así o Día de probas sabe soa que proba toca
+      $("#pg-proba").addEventListener("change", e => {
+        const f = $("#f-pg");
+        if (e.target.value) { f.elements.obxectivo.value = "Avaliación: " + e.target.value; f.elements.tipo_de_clase.value = "Avaliación"; }
+      });
       $("#f-pg").addEventListener("submit", async ev => {
         ev.preventDefault();
         const f = Object.fromEntries(new FormData(ev.target));
@@ -816,7 +825,8 @@
           caixa.innerHTML = `<div class="aviso ok"><strong>Sesión programada · ${fmtDataHora(sesion.data_hora)}</strong><br>
             🎯 ${esc(sesion.obxectivo)} · <span class="etiqueta">${esc(sesion.tipo_de_clase)}</span> · 📍 ${esc(sesion.lugar)}</div>
             ${doDia.length > 1 ? `<p class="suave">Este día hai ${doDia.length} sesións deste grupo; collín a máis próxima á hora indicada.</p>` : ""}
-            <div class="accions"><button class="primario" id="cl-avaliar">Pasar lista e avaliar</button></div>`;
+            <div class="accions"><button class="primario" id="cl-avaliar">Pasar lista e avaliar</button>
+              ${sesion.obxectivo.startsWith("Avaliación: ") && !sesion.obxectivo.endsWith("Exame teórico") ? '<a class="btn" href="#probas-dia" style="text-decoration:none">⏱️ Ir ao día de probas</a>' : ""}</div>`;
           $("#cl-avaliar").addEventListener("click", () => avaliarClase(grupo, sesion.data_hora));
         } else {
           caixa.innerHTML = `${aviso("info", "Non hai ningunha sesión programada para este grupo neste día. Podes crear unha agora:")}
@@ -913,7 +923,19 @@
           </div>
           <div class="accions"><button class="primario" id="pd-abrir">Abrir folla de marcas</button></div>
         </div>
+        <div id="pd-hoxe"></div>
         <div id="pd-lista"></div>`;
+      // Se na programación de hoxe hai unha sesión "Avaliación: <proba>", ábrese soa
+      const PREFIXO = "Avaliación: ";
+      const deHoxe = (await q(db.from("clases_diarias").select("data_hora, grupo, obxectivo").eq("codigo_centro", CENTRO()).in("grupo", gs)
+        .gte("data_hora", hoxe() + "T00:00:00").lte("data_hora", hoxe() + "T23:59:59").like("obxectivo", PREFIXO + "%").order("data_hora")))
+        .map(c => ({ ...c, proba: c.obxectivo.slice(PREFIXO.length) })).filter(c => probas.some(p => p.nome_proba === c.proba));
+      const escoller = c => { $("#pd-grupo").value = c.grupo; $("#pd-proba").value = c.proba; $("#pd-data").value = hoxe(); $("#pd-abrir").click(); };
+      if (deHoxe.length) {
+        $("#pd-hoxe").innerHTML = `<div class="aviso ok"><strong>Probas programadas para hoxe</strong><br>
+          ${deHoxe.map((c, i) => `<button class="pequeno" data-h="${i}" style="margin:6px 6px 0 0">${fmtHora(c.data_hora)} · ${esc(c.grupo)} · ${esc(c.proba)}</button>`).join("")}</div>`;
+        $("#pd-hoxe").querySelectorAll("[data-h]").forEach(b => b.addEventListener("click", () => escoller(deHoxe[Number(b.dataset.h)])));
+      }
       $("#pd-abrir").addEventListener("click", async () => {
         const grupo = $("#pd-grupo").value, data = $("#pd-data").value;
         const p = probas.find(x => x.nome_proba === $("#pd-proba").value);
@@ -949,6 +971,10 @@
           });
         } catch (e) { erroEn(caixa, e); }
       });
+      if (deHoxe.length) {
+        const agora = agoraLocal().slice(11, 16), min = h => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+        escoller(deHoxe.slice().sort((a, b) => Math.abs(min(fmtHora(a.data_hora)) - min(agora)) - Math.abs(min(fmtHora(b.data_hora)) - min(agora)))[0]);
+      }
     } catch (e) { erroEn(corpo, e); }
   }
 
