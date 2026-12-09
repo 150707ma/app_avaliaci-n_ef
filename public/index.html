@@ -87,6 +87,13 @@
     .faltou .items { display: none; }
     button.marcado { background: var(--erro-suave); border-color: var(--erro); color: var(--erro); font-weight: 600; }
     .faltou .nome > span { color: var(--suave); text-decoration: line-through; }
+    /* Clase de hoxe en táboa: unha fila por alumno/a e unha columna por requisito diario */
+    .taboa-clase th.req, .taboa-clase td.req { text-align: center; white-space: nowrap; padding: 6px 4px; }
+    .taboa-clase th.req { font-size: .75rem; line-height: 1.15; min-width: 64px; }
+    .taboa-clase .alumno { position: sticky; left: 0; background: var(--tarxeta); z-index: 1; min-width: 150px; font-weight: 600; }
+    .taboa-clase tr.faltou td.alumno > span { color: var(--suave); text-decoration: line-through; }
+    .taboa-clase tr.faltou td.req { color: var(--suave); }
+    .taboa-clase .eleccion button { padding: 4px 5px; }
     input.marca { width: 90px; text-align: right; }
     input.pc { width: 70px; text-align: right; }
     .pasos { list-style: none; padding: 0; margin: 0; }
@@ -114,7 +121,7 @@
     <div id="contido"></div>
 
     <div class="pe">
-      <span>Grupo 30 · Versión 8</span>
+      <span>Grupo 30 · Versión 9</span>
       <span id="estado">Comprobando a conexión cos datos…</span>
     </div>
   </main>
@@ -924,19 +931,25 @@
         : { ...base, modo: fa ? fa.tipo_de_falta : (xaGardada ? "Sen xustificar" : "Normal") };
     });
     const pintar = () => {
+      // Ao repintar, a táboa mantén o desprazamento lateral (no móbil non volve ao principio en cada toque)
+      const desprazamento = caixa.querySelector(".tabla-envoltorio")?.scrollLeft || 0;
       caixa.innerHTML = `<div class="caixa">
         <p class="suave">${xaGardada ? "Esta clase xa estaba avaliada: podes corrixila." : "Por defecto está todo ben: toca só o que non."}
-        Lista por apelidos. Toca o botón de cada alumno para cambiar: presente → lesionado/a → exento/a → falta xustificada → falta sen xustificar.
+        Lista por apelidos: cada fila é un alumno/a e cada columna un requisito diario. Toca o botón de estado para cambiar: presente → lesionado/a → exento/a → falta xustificada → falta sen xustificar.
         O alumnado lesionado ou exento está na clase e avalíase a súa actitude; quen falta non ten ítems (vai a FALTAN A).</p>
-        ${lista.map(a => { const e = estado[a.dni_expediente], st = estadoDe(e.modo); return `
-          <div class="alumno-clase ${st.presente ? "" : "faltou"}">
-            <div class="nome"><span>${esc(nomeLista(a))}</span>
-              <button class="pequeno ${st.id === "Normal" ? "" : "marcado"}" data-modo="${esc(a.dni_expediente)}">${st.txt}</button></div>
-            <div class="items">${ITEMS.map(([k, nome, n]) => `<div class="item"><span>${nome}</span><span class="eleccion">${SIMBOLOS[n].map(([s, v]) =>
-              `<button class="${e[k] === v ? "activo" : ""}" data-a="${esc(a.dni_expediente)}" data-k="${k}" data-v="${v}" title="${nome}">${s}</button>`).join("")}</span></div>`).join("")}</div>
-          </div>`; }).join("")}
+        <div class="tabla-envoltorio"><table class="taboa-clase">
+          <thead><tr><th class="alumno">Apelidos, Nome</th><th>Estado</th>${ITEMS.map(([, nome]) => `<th class="req">${nome}</th>`).join("")}</tr></thead>
+          <tbody>${lista.map(a => { const e = estado[a.dni_expediente], st = estadoDe(e.modo); return `
+            <tr class="${st.presente ? "" : "faltou"}">
+              <td class="alumno"><span>${esc(nomeLista(a))}</span></td>
+              <td><button class="pequeno ${st.id === "Normal" ? "" : "marcado"}" data-modo="${esc(a.dni_expediente)}">${st.txt}</button></td>
+              ${ITEMS.map(([k, nome, n]) => `<td class="req">${st.presente ? `<span class="eleccion">${SIMBOLOS[n].map(([s, v]) =>
+                `<button class="${e[k] === v ? "activo" : ""}" data-a="${esc(a.dni_expediente)}" data-k="${k}" data-v="${v}" title="${nome}">${s}</button>`).join("")}</span>` : "—"}</td>`).join("")}
+            </tr>`; }).join("")}</tbody>
+        </table></div>
         <div class="accions"><button class="primario" id="cl-gardar">Gardar avaliación</button></div>
         <div id="cl-msx"></div></div>`;
+      caixa.querySelector(".tabla-envoltorio").scrollLeft = desprazamento;
       caixa.querySelectorAll("[data-modo]").forEach(b => b.addEventListener("click", () => {
         const e = estado[b.dataset.modo], i = ESTADOS.findIndex(x => x.id === e.modo);
         e.modo = ESTADOS[(i + 1) % ESTADOS.length].id; pintar();
