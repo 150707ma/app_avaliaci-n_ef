@@ -49,5 +49,10 @@ está ao día; responder só "Listo" e o estado das tres conexións.
 - Profe de demostración: **Xoán Pereira Lago**, `xoan.pereira@centro.exemplo`, DNI ficticio `00000000T`,
   Centro de exemplo (`99999999`, Lugo). 10 grupos: 1º ESO A, 2º ESO A, 3º ESO A e C, 4º ESO A, B e E, 1º BAC A, B e C.
 - Programación baseada nas UD do Dpto. de EF do IES Santiago Basanta Silva (Vilalba), curso 2025-26.
-- Scripts: `supabase/seed.sql` (datos iniciais) e `supabase/datos_mais_cursos.sql` (grupos novos).
+- Scripts: `supabase/seed.sql` (datos iniciais), `supabase/datos_mais_cursos.sql` (grupos novos), `supabase/datos_faltas.sql`
+  e `supabase/datos_unidades_didacticas.sql` (UD, criterios oficiais, pesos e probas prácticas).
+- Avaliación LOMLOE: instrumentos (👀 observación diaria, 🏃 probas físicas/prácticas, 📝 probas escritas) → CRITERIOS de cada
+  UNIDADE DIDÁCTICA (AVALÍASE CON: peso, mínimo, instrumento) → nota da UD → trimestre (peso da UD) → final (CONTÉN).
+  ADAPTACIÓN só para o alumnado que a precisa nunha UD. As notas gárdanse ao pechar o trimestre (nota_trimestre, nota_final).
+- Criterios: Decreto 156/2022 (ESO) e 157/2022 (1º BAC); a descrición gardada é un resumo do texto oficial.
 - Todo o alumnado é inventado. Os datos son de menores: só o profesorado con sesión ve datos e cada profe só o seu alumnado (RLS por REXISTRA).
