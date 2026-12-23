@@ -50,7 +50,11 @@ está ao día; responder só "Listo" e o estado das tres conexións.
   Centro de exemplo (`99999999`, Lugo). 10 grupos: 1º ESO A, 2º ESO A, 3º ESO A e C, 4º ESO A, B e E, 1º BAC A, B e C.
 - Programación baseada nas UD do Dpto. de EF do IES Santiago Basanta Silva (Vilalba), curso 2025-26.
 - Scripts: `supabase/seed.sql` (datos iniciais), `supabase/datos_mais_cursos.sql` (grupos novos), `supabase/datos_faltas.sql`
-  e `supabase/datos_unidades_didacticas.sql` (UD, criterios oficiais, pesos e probas prácticas).
+  e `supabase/datos_unidades_didacticas.sql` (UD, criterios oficiais, pesos e probas prácticas),
+  `supabase/datos_ferramentas.sql` (horario, calendario 2026-27, rúbrica de voleibol e incidencias).
+- Ferramentas (v11): Pendentes, estatísticas, programación e informe en PDF (imprimir), horario + programación automática,
+  recuperacións (RECUPERAN), rúbricas (INDICADOR, ACADAN), incidencias (INCIDENCIA, IMPLICAN), rexistro propio e recuperar contrasinal.
+- Seguridade: o titular engade ao profe de prácticas co seu correo (engadir_profe_ao_grupo); ninguén se liga a alumnado doutro profe.
 - Avaliación LOMLOE: instrumentos (👀 observación diaria, 🏃 probas físicas/prácticas, 📝 probas escritas) → CRITERIOS de cada
   UNIDADE DIDÁCTICA (AVALÍASE CON: peso, mínimo, instrumento) → nota da UD → trimestre (peso da UD) → final (CONTÉN).
   ADAPTACIÓN só para o alumnado que a precisa nunha UD. As notas gárdanse ao pechar o trimestre (nota_trimestre, nota_final).

@@ -107,6 +107,47 @@
     .pe { margin-top: 24px; font-size: .85rem; color: var(--suave); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .ok { color: var(--ok); } .erro { color: var(--erro); }
     [hidden] { display: none !important; }
+    textarea { font: inherit; width: 100%; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); }
+    /* Axuda dentro de cada pantalla */
+    .axuda { background: var(--acento-suave); border-radius: 10px; padding: 8px 12px; margin: -4px 0 14px; font-size: .9rem; }
+    .axuda summary { cursor: pointer; color: var(--acento); font-weight: 600; }
+    .axuda ol, .axuda ul { margin: 8px 0 2px; padding-left: 20px; } .axuda li { margin: 3px 0; }
+    .pestanas { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .pestanas button.activo { background: var(--acento-suave); border-color: var(--acento); color: var(--acento); font-weight: 600; }
+    label.check { display: flex; gap: 8px; align-items: flex-start; color: var(--texto); font-size: .9rem; margin: 8px 0; }
+    label.check input { width: auto; margin-top: 3px; flex-shrink: 0; }
+    .implicados { max-height: 170px; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 10px;
+      border: 1px solid var(--borde); border-radius: 10px; padding: 2px 10px; }
+    .implicados label.check { margin: 4px 0; font-size: .85rem; }
+    /* Rúbricas: niveis 1-4 */
+    .niveis { display: inline-flex; gap: 2px; }
+    .niveis button { padding: 3px 7px; font-size: .85rem; border-radius: 6px; }
+    .niveis button.activo { background: var(--acento); border-color: var(--acento); color: #fff; font-weight: 700; }
+    @media (prefers-color-scheme: dark) { .niveis button.activo { color: #0d1a20; } }
+    .texto-legal h3 { margin-top: 16px; } .texto-legal p, .texto-legal li { line-height: 1.45; }
+    .pe a { color: var(--suave); }
+    .cabeceira .botons { display: flex; gap: 6px; flex-shrink: 0; }
+    /* Documentos para imprimir ou gardar en PDF (programación, informe do alumno, estatísticas) */
+    #impresion { display: none; }
+    @media print {
+      body { background: #fff !important; color: #000 !important; }
+      main { display: none !important; }
+      #impresion { display: block; }
+      @page { margin: 15mm 13mm; }
+    }
+    #impresion .doc { font-family: system-ui, -apple-system, sans-serif; font-size: 10.5pt; color: #000; }
+    #impresion h1 { font-size: 16pt; margin: 8px 0 10px; color: #000; }
+    #impresion h2 { font-size: 12.5pt; margin: 16px 0 6px; border-bottom: 2px solid #1f6f8b; padding-bottom: 3px; color: #000; }
+    #impresion h3 { font-size: 11pt; margin: 12px 0 4px; color: #000; }
+    #impresion p, #impresion li { margin: 4px 0; line-height: 1.35; }
+    #impresion table { width: 100%; border-collapse: collapse; font-size: 9.3pt; margin: 4px 0 8px; }
+    #impresion th, #impresion td { border: 1px solid #999; padding: 3px 5px; text-align: left; vertical-align: top; color: #000; background: none; }
+    #impresion th { background: #e6eff3; font-size: 8.8pt; }
+    #impresion tr { page-break-inside: avoid; }
+    #impresion .num { text-align: right; white-space: nowrap; }
+    #impresion .doc-cab { display: flex; justify-content: space-between; font-size: 8.5pt; color: #444; border-bottom: 1px solid #999; padding-bottom: 4px; }
+    #impresion .doc-pe { margin-top: 18px; font-size: 8.5pt; color: #555; }
+    #impresion .liñas { border-bottom: 1px solid #999; height: 22px; }
   </style>
 </head>
 <body>
@@ -116,16 +157,17 @@
         <h1>Avaliación diaria de Educación Física</h1>
         <p id="subtitulo">Que imos facer hoxe?</p>
       </div>
-      <button id="sair" class="pequeno" hidden>Saír</button>
+      <div class="botons"><a id="perfil" class="btn pequeno" href="#perfil" hidden style="text-decoration:none">⚙️ Perfil</a><button id="sair" class="pequeno" hidden>Saír</button></div>
     </div>
 
     <div id="contido"></div>
 
     <div class="pe">
-      <span>Grupo 30 · Versión 10</span>
+      <span>Grupo 30 · Versión 11 · <a href="#privacidade">Protección de datos</a></span>
       <span id="estado">Comprobando a conexión cos datos…</span>
     </div>
   </main>
+  <div id="impresion"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script>
@@ -165,9 +207,59 @@
   const porApelidos = (a, b) => a.apelidos.localeCompare(b.apelidos, "gl") || a.nome.localeCompare(b.nome, "gl");
 
   function aviso(tipo, texto) { return `<div class="aviso ${tipo}">${esc(texto)}</div>`; }
-  function pantalla(titulo, html) {
-    contido.innerHTML = `<a class="volver" href="#menu">← Volver ao menú</a><h2>${titulo}</h2>${html}`;
+  const saudo = () => `Ola, ${profeActual.nome.split(" ")[0]}${centroActual ? " · " + centroActual.nome : ""}.`;
+  function pantalla(titulo, html, clave) {
+    if (profeActual) $("#subtitulo").textContent = saudo();
+    contido.innerHTML = `<a class="volver" href="#menu">← Volver ao menú</a><h2>${titulo}</h2>${axuda(clave)}${html}`;
     window.scrollTo(0, 0);
+  }
+  // Dúas pulsacións para as accións que borran: a primeira pregunta, a segunda fai
+  const seguro = (b, txt = "Seguro? Toca outra vez") => { if (b.dataset.seguro === "1") return true; b.dataset.seguro = "1"; b.textContent = txt; return false; };
+  const aNumero = v => Number(String(v ?? "").trim().replace(",", "."));
+
+  // ---------- AXUDA dentro de cada pantalla ----------
+  const AXUDA = {
+    clase: `<ol><li>Escolle o grupo. A data e a hora son as de agora (cámbiaas só para revisar outro día).</li>
+      <li>A app busca soa a sesión programada: unidade didáctica, número de sesión, obxectivo, lugar e criterios que avalías hoxe coa observación.</li>
+      <li><strong>Pasar lista e avaliar</strong>: por defecto todo está ben, toca só as excepcións. O botón de estado vai cambiando: presente → lesionado/a → exento/a → falta xustificada → falta sen xustificar.</li>
+      <li>Garda. Podes volver e corrixir cando queiras.</li>
+      <li>Se pasa algo (un conflito, un accidente, material roto) rexístrao en <strong>⚠️ Incidencias</strong>.</li></ol>`,
+    "probas-dia": `<ol><li>Se hoxe hai unha sesión de avaliación programada, a folla ábrese soa.</li>
+      <li>Probas con marca (tempo, distancia, repeticións): escribe cada intento; a nota sae do baremo segundo idade e sexo.</li>
+      <li>Probas con rúbrica: toca o nivel de cada indicador (1 non conseguido · 2 en proceso · 3 conseguido · 4 excelente) e a nota calcúlase soa.</li>
+      <li>Quen non a fixo, déixao en branco: aparecerá en ⏳ Pendentes.</li></ol>`,
+    notas: `<ol><li>Escolle grupo e trimestre e preme <strong>Calcular</strong>. Cada nota sae dos criterios de avaliación de cada UD, co instrumento da programación.</li>
+      <li>Toca un alumno para ver de onde sae a nota, rexistrar unha <strong>recuperación</strong> ou imprimir o <strong>informe para titorías</strong>.</li>
+      <li><strong>Pechar o trimestre</strong> garda as notas (as que subirías a XADE).</li>
+      <li><strong>Estatísticas</strong>: medias, aprobados e criterios con máis dificultade, para a memoria do departamento.</li></ol>`,
+    programacion: `<ol><li>As unidades didácticas son do curso; as sesións, de cada grupo.</li>
+      <li>Pon unha vez o <strong>🕒 horario</strong> do grupo: despois cada UD prográmase soa con <strong>⚡ Programar automaticamente</strong>, que salta os días non lectivos.</li>
+      <li>En cada UD: criterios (peso, mínimo e instrumento), probas, sesións e adaptacións. As sesións pódense cambiar ou borrar.</li>
+      <li><strong>🖨️ Programación en PDF</strong> fai o documento para o departamento e comproba se avalías todos os criterios do currículo.</li></ol>`,
+    alumnado: `<ol><li>Engade o teu alumnado escribindo o grupo (p. ex. 1º ESO A): os grupos créanse sós.</li>
+      <li>Toca un alumno para cambiar os seus datos, cambialo de grupo ou darlle de baixa.</li>
+      <li>Se tes profe de prácticas ou apoio, engádeo co seu correo en <strong>Profesorado do grupo</strong>: verá o alumnado e a programación.</li></ol>`,
+    probas: `<ol><li>As probas, os baremos e as rúbricas son comúns para todo o departamento.</li>
+      <li>Toca unha proba para ver o baremo, cambiala, borrala ou crear a súa rúbrica.</li>
+      <li>Probas con marca: o baremo créase por idade e sexo (marca para o 5 e cambio por cada punto).</li>
+      <li>Probas prácticas: crea os indicadores da rúbrica co seu peso.</li></ol>`,
+    curso: `<ol><li>Crea os trimestres e os cursos do centro (1º ESO, 2º ESO…).</li><li>Indica o peso de cada trimestre na nota final.</li>
+      <li>Engade os días non lectivos (festivos e vacacións): a programación automática sáltaos.</li></ol>`,
+    pendentes: `<ol><li><strong>Sesións sen pasar lista</strong>: clases do trimestre que xa pasaron e non teñen asistencia gardada.</li>
+      <li><strong>Probas pendentes</strong>: alumnado sen marca nunha proba que o seu grupo xa fixo (por exemplo, porque faltou ese día).</li>
+      <li>Toca un botón para ir directamente a avaliar.</li></ol>`,
+    perfil: `<p style="margin:6px 0 0">Aquí cambias os teus datos e o teu contrasinal. O DNI, o correo e o centro non se cambian porque te identifican e te ligan ao teu alumnado.</p>`
+  };
+  const axuda = k => AXUDA[k] ? `<details class="axuda"><summary>❓ Como funciona</summary>${AXUDA[k]}</details>` : "";
+
+  // ---------- IMPRIMIR / GARDAR EN PDF ----------
+  // O documento pintase nunha zona que só se ve ao imprimir; o navegador permite "Gardar como PDF".
+  function imprimir(titulo, html) {
+    $("#impresion").innerHTML = `<div class="doc"><div class="doc-cab"><span>${esc(centroActual ? centroActual.nome + " · " + centroActual.concello : "")} · Departamento de Educación Física</span><span>Curso ${CURSO_ACADEMICO}</span></div>
+      <h1>${esc(titulo)}</h1>${html}<p class="doc-pe">Documento xerado coa app Avaliación EF o ${fmtData(hoxe())} · ${esc(profeActual.nome)}</p></div>`;
+    const antes = document.title;
+    document.title = titulo;   // é o nome que propón o navegador para o PDF
+    setTimeout(() => { window.print(); document.title = antes; }, 50);
   }
   async function q(promesa) {
     const { data, error } = await promesa;
@@ -220,30 +312,94 @@
   // =====================================================================
   // INICIO DE SESIÓN
   // =====================================================================
-  function pantallaLogin() {
+  function pantallaLogin(modo = "entrar") {
     $("#subtitulo").textContent = "Acceso do profesorado";
-    $("#sair").hidden = true;
+    $("#sair").hidden = true; $("#perfil").hidden = true;
+    const titulos = { entrar: "Entrar", rexistro: "Crear conta", esquecin: "Esquecín o contrasinal" };
     contido.innerHTML = `
-      <div class="caixa" style="max-width:420px">
-        <h2>Iniciar sesión</h2>
+      <div class="caixa" style="max-width:440px">
+        <h2>${titulos[modo]}</h2>
         <p style="margin-top:-6px;font-weight:600">Proxecto do Grupo 30 · 2º CAFD UDC</p>
-        <p class="suave">Só o profesorado pode ver e gardar os datos do alumnado.</p>
+        <div class="pestanas">${Object.entries(titulos).map(([k, t]) => `<button type="button" class="pequeno ${k === modo ? "activo" : ""}" data-modo="${k}">${t}</button>`).join("")}</div>
         <form id="f-login">
           <label for="l-correo">Correo</label>
           <input id="l-correo" type="email" autocomplete="username" required>
-          <label for="l-contrasinal">Contrasinal</label>
-          <input id="l-contrasinal" type="password" autocomplete="current-password" required>
-          <div class="accions"><button class="primario" type="submit">Entrar</button></div>
+          ${modo === "esquecin" ? '<p class="suave">Enviarémosche un correo cunha ligazón para poñer un contrasinal novo.</p>' : `
+          <label for="l-contrasinal">Contrasinal${modo === "rexistro" ? " (mínimo 8 caracteres)" : ""}</label>
+          <input id="l-contrasinal" type="password" ${modo === "rexistro" ? 'minlength="8" autocomplete="new-password"' : 'autocomplete="current-password"'} required>`}
+          ${modo === "rexistro" ? `<label class="check"><input type="checkbox" required> Son profesor/a de Educación Física e lin a <a href="#privacidade">información de protección de datos</a>.</label>` : ""}
+          <div class="accions"><button class="primario" type="submit">${modo === "entrar" ? "Entrar" : modo === "rexistro" ? "Crear a miña conta" : "Enviarme a ligazón"}</button></div>
           <div id="l-msx"></div>
         </form>
+        <p class="suave" style="margin-bottom:0">Só o profesorado pode ver e gardar os datos do alumnado. <a href="#privacidade">🔒 Protección de datos</a></p>
       </div>`;
+    contido.querySelectorAll("[data-modo]").forEach(b => b.addEventListener("click", () => pantallaLogin(b.dataset.modo)));
+    const volta = location.origin + location.pathname;   // a ligazón dos correos volve á app
     $("#f-login").addEventListener("submit", async ev => {
       ev.preventDefault();
-      $("#l-msx").innerHTML = aviso("info", "Entrando…");
-      const { error } = await db.auth.signInWithPassword({ email: $("#l-correo").value.trim(), password: $("#l-contrasinal").value });
-      if (error) $("#l-msx").innerHTML = aviso("erro", "Non se puido entrar: comproba o correo e o contrasinal.");
+      const email = $("#l-correo").value.trim(), msx = $("#l-msx");
+      msx.innerHTML = aviso("info", "Un momento…");
+      if (modo === "entrar") {
+        const { error } = await db.auth.signInWithPassword({ email, password: $("#l-contrasinal").value });
+        if (error) msx.innerHTML = aviso("erro", /confirm/i.test(error.message) ? "Aínda non confirmaches a conta: abre a ligazón do correo que che enviamos." : "Non se puido entrar: comproba o correo e o contrasinal.");
+      } else if (modo === "rexistro") {
+        const { data, error } = await db.auth.signUp({ email, password: $("#l-contrasinal").value, options: { emailRedirectTo: volta } });
+        if (error) msx.innerHTML = aviso("erro", "Non se puido crear a conta: " + (/not allowed|disabled/i.test(error.message) ? "o rexistro de contas novas está pechado." : error.message));
+        else if (!data.session) msx.innerHTML = aviso("ok", "Conta creada. Enviámosche un correo: abre a ligazón para confirmala e despois entra.");
+      } else {
+        const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: volta });
+        msx.innerHTML = error ? aviso("erro", "Non se puido enviar: " + error.message) : aviso("ok", "Se ese correo ten conta, chegaralle unha ligazón para poñer un contrasinal novo.");
+      }
     });
   }
+
+  // Ao abrir a ligazón de "Esquecín o contrasinal" a app pide o contrasinal novo
+  let recuperando = false;
+  function pantallaNovoContrasinal() {
+    $("#subtitulo").textContent = "Contrasinal novo";
+    contido.innerHTML = `<div class="caixa" style="max-width:440px"><h2>Pon un contrasinal novo</h2>
+      <form id="f-novo"><label>Contrasinal novo (mínimo 8 caracteres)</label><input id="n-c1" type="password" minlength="8" autocomplete="new-password" required>
+        <label>Repíteo</label><input id="n-c2" type="password" minlength="8" autocomplete="new-password" required>
+        <div class="accions"><button class="primario" type="submit">Gardar contrasinal</button></div><div id="n-msx"></div></form></div>`;
+    $("#f-novo").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      if ($("#n-c1").value !== $("#n-c2").value) { $("#n-msx").innerHTML = aviso("erro", "Os dous contrasinais non coinciden."); return; }
+      const { error } = await db.auth.updateUser({ password: $("#n-c1").value });
+      if (error) { $("#n-msx").innerHTML = aviso("erro", "Non se gardou: " + error.message); return; }
+      recuperando = false; location.hash = "#menu"; navegar();
+    });
+  }
+
+  // =====================================================================
+  // PROTECCIÓN DE DATOS (vese tamén sen iniciar sesión)
+  // =====================================================================
+  function pantallaPrivacidade() {
+    $("#subtitulo").textContent = "Protección de datos";
+    contido.innerHTML = `<a class="volver" href="#menu">← Volver</a><h2>🔒 Protección de datos do alumnado</h2>
+      <div class="caixa texto-legal">
+        <p style="margin-top:0">Esta app garda datos persoais de alumnado <strong>menor de idade</strong>. Por iso garda só o necesario para avaliar e só o ve quen o necesita.</p>
+        <h3>Para que se usan</h3>
+        <p>Só para avaliar e facer o seguimento do alumnado na materia de Educación Física: asistencia, actitude diaria, probas, recuperacións e notas. É unha función educativa do centro (Lei Orgánica de Educación, disposición adicional 23ª, e Regulamento Xeral de Protección de Datos, artigo 6.1.e).</p>
+        <h3>Quen os pode ver</h3>
+        <ul><li>Só o profesorado con sesión iniciada.</li>
+          <li>Cada profe ve só o seu alumnado. O profesorado de prácticas, apoio ou substitución só o ve se o titular o engade ao grupo.</li>
+          <li>Isto compróbano as regras de seguridade da propia base de datos, non só a app.</li></ul>
+        <h3>Que datos se gardan</h3>
+        <p>Identificación e contacto, asistencia, avaliación diaria, marcas, notas e incidencias da clase. <strong>Non se gardan diagnósticos médicos</strong>: só se o alumno practica con normalidade, está lesionado/a ou exento/a.</p>
+        <h3>Onde se gardan</h3>
+        <p>Nunha base de datos (Supabase) con servidores na Unión Europea (Irlanda). A conexión vai sempre cifrada.</p>
+        <h3>Dereitos das familias</h3>
+        <p>O responsable dos datos é o centro educativo. As familias e o alumnado exercen alí os seus dereitos de acceso, rectificación, supresión, limitación ou oposición.</p>
+        <h3>Compromiso do profesorado</h3>
+        <ul><li>Non compartir o contrasinal e pechar a sesión nos ordenadores compartidos.</li>
+          <li>Usar os datos só para a avaliación. Os informes impresos gárdanse como calquera documento do alumnado.</li>
+          <li>Dar de baixa o alumnado que deixa de estar no grupo.</li>
+          <li>Nas incidencias, describir só o necesario e sen datos de saúde.</li></ul>
+        <p class="suave" style="margin-bottom:0">Versión de demostración: todo o alumnado que aparece é inventado.</p>
+      </div>`;
+    window.scrollTo(0, 0);
+  }
+
   $("#sair").addEventListener("click", () => db.auth.signOut());
 
   // =====================================================================
@@ -276,6 +432,7 @@
               <div><label>Concello</label><input id="pf-concello"></div>
             </div>
           </div>
+          <label class="check"><input type="checkbox" required> Lin a <a href="#privacidade" target="_blank">información de protección de datos</a> e comprométome a usar os datos do alumnado só para a súa avaliación.</label>
           <div class="accions"><button class="primario" type="submit">Gardar e empezar</button></div>
           <div id="pf-msx"></div>
         </form>
@@ -302,6 +459,40 @@
     });
   }
 
+  // O MEU PERFIL: cambiar os meus datos e o contrasinal
+  function pantallaMeuPerfil() {
+    const p = profeActual;
+    pantalla("⚙️ O meu perfil", `
+      <div class="caixa"><h3 style="margin-top:0">Os meus datos</h3>
+        <form id="f-mp">
+          <div class="fila"><div><label>Nome e apelidos</label><input name="nome" required value="${esc(p.nome)}"></div><div><label>DNI</label><input value="${esc(p.dni)}" readonly></div></div>
+          <div class="fila"><div><label>Data de nacemento</label><input name="data_nacemento" type="date" required value="${esc(p.data_nacemento)}"></div><div><label>Nº de teléfono</label><input name="telefono" required value="${esc(p.telefono)}"></div></div>
+          <label>Correo</label><input value="${esc(p.correo)}" readonly>
+          <label>Centro</label><input value="${esc(centroActual ? `${centroActual.nome} (${centroActual.concello}) · ${centroActual.codigo_centro}` : p.codigo_centro)}" readonly>
+          <div class="accions"><button class="primario" type="submit">Gardar os meus datos</button></div><div class="msx"></div>
+        </form></div>
+      <div class="caixa"><h3 style="margin-top:0">Cambiar o contrasinal</h3>
+        <form id="f-mc"><div class="fila"><div><label>Contrasinal novo (mínimo 8)</label><input id="mc1" type="password" minlength="8" autocomplete="new-password" required></div>
+          <div><label>Repíteo</label><input id="mc2" type="password" minlength="8" autocomplete="new-password" required></div></div>
+          <div class="accions"><button type="submit">Cambiar o contrasinal</button></div><div class="msx"></div></form></div>
+      <div class="caixa"><a href="#privacidade">🔒 Protección de datos do alumnado</a></div>`, "perfil");
+    $("#f-mp").addEventListener("submit", async ev => {
+      ev.preventDefault(); const fm = ev.target, f = Object.fromEntries(new FormData(fm));
+      try {
+        await q(db.from("profesor").update({ nome: f.nome.trim(), data_nacemento: f.data_nacemento, telefono: f.telefono.trim() }).eq("dni", p.dni));
+        profeActual = await cargarProfe(sesion.user.email);
+        fm.querySelector(".msx").innerHTML = aviso("ok", "Datos gardados.");
+      } catch (e) { fm.querySelector(".msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
+    });
+    $("#f-mc").addEventListener("submit", async ev => {
+      ev.preventDefault(); const fm = ev.target;
+      if ($("#mc1").value !== $("#mc2").value) { fm.querySelector(".msx").innerHTML = aviso("erro", "Os dous contrasinais non coinciden."); return; }
+      const { error } = await db.auth.updateUser({ password: $("#mc1").value });
+      fm.querySelector(".msx").innerHTML = error ? aviso("erro", "Non se cambiou: " + error.message) : aviso("ok", "Contrasinal cambiado.");
+      if (!error) fm.reset();
+    });
+  }
+
   // Guía de primeiros pasos: só aparece mentres o profe non ten todo preparado
   async function primeirosPasos() {
     const caixa = $("#guia");
@@ -309,19 +500,21 @@
       const meus = await q(db.from("rexistra").select("dni_expediente, grupo").eq("curso_academico", CURSO_ACADEMICO).eq("dni_profe", profeActual.dni));
       const dnis = meus.map(x => x.dni_expediente), gs = [...new Set(meus.map(x => x.grupo))];
       const conta = consulta => consulta.then(r => r.count || 0);
-      const [pr, tr, av, ud, cr, cl] = await Promise.all([
+      const [pr, tr, av, ud, cr, cl, ho] = await Promise.all([
         conta(db.from("probas").select("*", { count: "exact", head: true })),
         conta(db.from("trimestre").select("*", { count: "exact", head: true }).eq("curso_academico", CURSO_ACADEMICO)),
         conta(db.from("avaliacion").select("*", { count: "exact", head: true }).eq("curso_academico", CURSO_ACADEMICO).eq("codigo_centro", CENTRO())),
         conta(db.from("unidade_didactica").select("*", { count: "exact", head: true }).eq("curso_academico", CURSO_ACADEMICO).eq("codigo_centro", CENTRO())),
         conta(db.from("avaliase_con").select("*", { count: "exact", head: true }).eq("curso_academico", CURSO_ACADEMICO).eq("codigo_centro", CENTRO())),
-        gs.length ? conta(db.from("clases_diarias").select("*", { count: "exact", head: true }).eq("codigo_centro", CENTRO()).in("grupo", gs)) : 0
+        gs.length ? conta(db.from("clases_diarias").select("*", { count: "exact", head: true }).eq("codigo_centro", CENTRO()).in("grupo", gs)) : 0,
+        gs.length ? conta(db.from("horario").select("*", { count: "exact", head: true }).eq("curso_academico", CURSO_ACADEMICO).in("grupo", gs)) : 0
       ]);
       const pasos = [
         [dnis.length > 0, "#alumnado", "Engade o teu alumnado (ou únete a un grupo do teu centro)"],
         [pr > 0, "#probas", "Revisa as probas do departamento e os seus baremos"],
         [tr > 0 && av > 0, "#curso", "Prepara o curso: trimestres, cursos e peso de cada trimestre"],
         [ud > 0 && cr > 0, "#programacion", "Crea as unidades didácticas e os seus criterios de avaliación"],
+        [ho > 0, "#programacion", "Pon o horario de cada grupo (para que as sesións se programen soas)"],
         [cl > 0, "#programacion", "Programa as sesións de cada unidade"]
       ];
       if (pasos.every(p => p[0])) { caixa.innerHTML = ""; return; }
@@ -335,16 +528,17 @@
   // MENÚ
   // =====================================================================
   function pantallaMenu() {
-    $("#subtitulo").textContent = `Ola, ${profeActual.nome.split(" ")[0]}${centroActual ? " · " + centroActual.nome : ""}. Que imos facer hoxe?`;
+    $("#subtitulo").textContent = saudo() + " Que imos facer hoxe?";
     contido.innerHTML = `<div id="guia"></div><div id="avisos"></div>
       <nav class="menu" aria-label="Menú principal">
         <a class="boton-menu principal" href="#clase"><div class="icona">📋</div><strong>Clase de hoxe</strong><span>Pasar lista e avaliar os 7 ítems diarios</span></a>
-        <a class="boton-menu principal" href="#probas-dia"><div class="icona">⏱️</div><strong>Día de probas</strong><span>Rexistrar marcas e intentos</span></a>
-        <a class="boton-menu" href="#notas"><div class="icona">📊</div><strong>Notas</strong><span>Por criterio, UD e trimestre; pechar avaliación</span></a>
-        <a class="boton-menu principal" href="#programacion"><div class="icona">📚</div><strong>Programación didáctica</strong><span>Unidades didácticas, criterios e sesións</span></a>
+        <a class="boton-menu principal" href="#probas-dia"><div class="icona">⏱️</div><strong>Día de probas</strong><span>Marcas, intentos e rúbricas</span></a>
+        <a class="boton-menu principal" href="#programacion"><div class="icona">📚</div><strong>Programación didáctica</strong><span>Unidades didácticas, criterios, horario e sesións</span></a>
+        <a class="boton-menu principal" href="#notas"><div class="icona">📊</div><strong>Notas</strong><span>Por criterio e UD, recuperacións, informes e estatísticas</span></a>
+        <a class="boton-menu" href="#pendentes"><div class="icona">⏳</div><strong>Pendentes</strong><span>Sesións sen pasar lista e probas sen facer</span></a>
         <a class="boton-menu" href="#alumnado"><div class="icona">👥</div><strong>Alumnado</strong><span>Alumnos e grupos de cada curso</span></a>
         <a class="boton-menu" href="#probas"><div class="icona">🏃</div><strong>Probas e baremos</strong><span>Que se mide, como e que nota dá</span></a>
-        <a class="boton-menu" href="#curso"><div class="icona">📅</div><strong>Curso e trimestres</strong><span>Trimestres, cursos e pesos</span></a>
+        <a class="boton-menu" href="#curso"><div class="icona">📅</div><strong>Curso e calendario</strong><span>Trimestres, cursos, pesos e días non lectivos</span></a>
       </nav>`;
     primeirosPasos();
     avisosAlumnado();
@@ -388,14 +582,13 @@
   // ALUMNADO  (ALUMNOS, REXISTRA) e unirse a un grupo do centro
   // =====================================================================
   async function pantallaAlumnado(grupoSel) {
-    pantalla("👥 Alumnado", `<div id="al-corpo" class="suave">Cargando…</div>`);
+    pantalla("👥 Alumnado", `<div id="al-corpo" class="suave">Cargando…</div>`, "alumnado");
     const corpo = $("#al-corpo");
     try {
       const gs = await grupos();
       grupoSel = grupoSel && gs.includes(grupoSel) ? grupoSel : gs[0];
       const lista = grupoSel ? await alumnosDoGrupo(grupoSel) : [];
-      const doCentro = await q(db.rpc("grupos_do_meu_centro", { p_curso: CURSO_ACADEMICO }));
-      const outros = doCentro.filter(g => !gs.includes(g.grupo));
+      const profes = grupoSel ? await q(db.rpc("profes_do_grupo", { p_grupo: grupoSel, p_curso: CURSO_ACADEMICO })) : [];
       corpo.className = "";
       corpo.innerHTML = `
         <div class="caixa">
@@ -415,25 +608,35 @@
           ${lista.length ? '<p class="suave">Ordenados por apelidos. Toca un alumno ou alumna para ver ou cambiar os seus datos.</p>' : ""}
         </div>
         <div class="caixa">
-          <h3 style="margin-top:0">Unirme a un grupo do meu centro</h3>
-          <p class="suave">Para profes de prácticas, apoio ou substitución: únete a un grupo que xa rexistrou outro profe do teu centro e apareceranche o seu alumnado e a súa programación.</p>
-          ${outros.length ? `<div class="fila">
-            <div><label>Grupo</label><select id="un-grupo">${outros.map(g => `<option value="${esc(g.grupo)}">${esc(g.grupo)} · ${g.alumnos} alumnos/as · ${esc(g.profes)}</option>`).join("")}</select></div>
-            <div><label>A túa función</label><select id="un-funcion">${opcions(FUNCIONS.slice(1), "Prácticas")}</select></div>
-            <div style="flex:0 0 auto"><button id="un-boton">Unirme</button></div>
-          </div><div id="un-msx"></div>` : '<p class="suave">Non hai outros grupos no teu centro este curso.</p>'}
+          <h3 style="margin-top:0">👩‍🏫 Profesorado ${grupoSel ? "de " + esc(grupoSel) : "do grupo"}</h3>
+          ${grupoSel ? `<p>${profes.map(p => `<span class="etiqueta">${esc(p.nome)}${p.dni === profeActual.dni ? " (ti)" : ` <a href="#" data-quitar-profe="${esc(p.dni)}" title="Quitar do grupo">✕</a>`}</span>`).join(" ")}</p>
+            <p class="suave">Para que un profe de prácticas, apoio ou substitución vexa este grupo (alumnado e programación), primeiro ten que entrar na app co seu correo e completar os seus datos neste centro. Despois engádeo aquí. Se máis adiante engades alumnado ao grupo, volve premer "Engadir" para que tamén o vexa.</p>
+            <div class="fila">
+              <div style="flex:2 1 220px"><label>Correo do profe</label><input id="un-correo" type="email" placeholder="nome@centro.gal"></div>
+              <div><label>Función</label><select id="un-funcion">${opcions(FUNCIONS.slice(1), "Prácticas")}</select></div>
+              <div style="flex:0 0 auto"><button id="un-boton">Engadir ao grupo</button></div>
+            </div><div id="un-msx"></div>` : ""}
+          <p class="suave" style="margin-bottom:0">Se ti es o profe de prácticas ou apoio, pídelle ao titular que te engada co teu correo (<strong>${esc(profeActual.correo)}</strong>). En canto o faga, verás aquí o alumnado e a programación do grupo.</p>
         </div>`;
       $("#al-grupo").addEventListener("change", e => pantallaAlumnado(e.target.value));
       $("#al-novo").addEventListener("click", () => formAlumno(null, grupoSel, gs));
       corpo.querySelectorAll("tr[data-dni]").forEach(tr => tr.addEventListener("click", () => formAlumno(lista.find(a => a.dni_expediente === tr.dataset.dni), grupoSel, gs)));
       const ub = $("#un-boton");
       if (ub) ub.addEventListener("click", async () => {
-        const g = $("#un-grupo").value;
         try {
-          const n = await q(db.rpc("unirme_ao_grupo", { p_grupo: g, p_curso: CURSO_ACADEMICO, p_funcion: $("#un-funcion").value }));
-          pantallaAlumnado(g);
+          const correo = $("#un-correo").value.trim();
+          if (!correo) throw new Error("escribe o correo do profe");
+          const n = await q(db.rpc("engadir_profe_ao_grupo", { p_correo: correo, p_grupo: grupoSel, p_curso: CURSO_ACADEMICO, p_funcion: $("#un-funcion").value }));
+          $("#un-msx").innerHTML = aviso("ok", `Feito: ${correo} xa ve ${grupoSel}${n ? ` (${n} alumnos/as novos para el/ela)` : ""}.`);
+          setTimeout(() => pantallaAlumnado(grupoSel), 1500);
         } catch (e) { $("#un-msx").innerHTML = aviso("erro", "Non se puido: " + e.message); }
       });
+      corpo.querySelectorAll("[data-quitar-profe]").forEach(a => a.addEventListener("click", async ev => {
+        ev.preventDefault();
+        if (!seguro(a, "Quitar? ✕")) return;
+        try { await q(db.rpc("quitar_profe_do_grupo", { p_dni: a.dataset.quitarProfe, p_grupo: grupoSel, p_curso: CURSO_ACADEMICO })); pantallaAlumnado(grupoSel); }
+        catch (e) { $("#un-msx").innerHTML = aviso("erro", "Non se puido: " + e.message); }
+      }));
     } catch (e) { erroEn(corpo, e); }
   }
 
@@ -460,12 +663,20 @@
             <div><label>Nº de teléfono</label><input name="telefono" required value="${esc(a.telefono)}"></div>
           </div>
           <label>Enderezo</label><input name="enderezo" required value="${esc(a.enderezo)}">
-          <div class="accions"><button class="primario" type="submit">Gardar</button><button type="button" id="al-cancelar">Cancelar</button></div>
+          <div class="accions"><button class="primario" type="submit">Gardar</button><button type="button" id="al-cancelar">Cancelar</button>
+            ${novo ? "" : '<button type="button" id="al-baixa" class="pequeno">Dar de baixa no grupo</button>'}</div>
+          ${novo ? "" : '<p class="suave" style="margin-bottom:0">Dar de baixa: o alumno ou alumna deixa de aparecer nas túas listas (por exemplo, se cambia de centro). As súas notas e rexistros consérvanse.</p>'}
           <div id="al-msx"></div>
         </form>
       </div>`;
     caixa.scrollIntoView({ behavior: "smooth" });
     $("#al-cancelar").addEventListener("click", () => caixa.innerHTML = "");
+    const bb = $("#al-baixa");
+    if (bb) bb.addEventListener("click", async () => {
+      if (!seguro(bb, "Seguro? Toca outra vez para dar de baixa")) return;
+      try { await q(db.from("rexistra").delete().eq("dni_profe", profeActual.dni).eq("dni_expediente", a.dni_expediente).eq("curso_academico", CURSO_ACADEMICO)); pantallaAlumnado(grupoActual); }
+      catch (e) { $("#al-msx").innerHTML = aviso("erro", "Non se puido: " + e.message); }
+    });
     $("#f-al").addEventListener("submit", async ev => {
       ev.preventDefault();
       const f = Object.fromEntries(new FormData(ev.target));
@@ -478,7 +689,9 @@
           // 23505 = xa existe no centro (doutro profe): só se liga contigo en REXISTRA
           if (error && error.code !== "23505") throw new Error(error.message);
         } else await q(db.from("alumnos").update(f).eq("dni_expediente", f.dni_expediente));
-        await q(db.from("rexistra").upsert({ dni_profe: profeActual.dni, dni_expediente: f.dni_expediente, curso_academico: CURSO_ACADEMICO, grupo }));
+        const { error } = await db.from("rexistra").upsert({ dni_profe: profeActual.dni, dni_expediente: f.dni_expediente, curso_academico: CURSO_ACADEMICO, grupo });
+        // Seguridade: o alumnado doutro profe só se comparte se el te engade ao grupo
+        if (error) throw new Error(/row-level security/i.test(error.message) ? "este alumno ou alumna xa o ten rexistrado outro profe. Pídelle que te engada ao seu grupo (Alumnado → Profesorado do grupo)." : error.message);
         pantallaAlumnado(grupo);
       } catch (e) { $("#al-msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
     });
@@ -488,7 +701,7 @@
   // PROBAS E BAREMOS  (PROBAS, TIPO DE RESULTADO, BAREMO) — catálogo do departamento
   // =====================================================================
   async function pantallaProbas() {
-    pantalla("🏃 Probas e baremos", `<div id="pr-corpo" class="suave">Cargando…</div>`);
+    pantalla("🏃 Probas, baremos e rúbricas", `<div id="pr-corpo" class="suave">Cargando…</div>`, "probas");
     const corpo = $("#pr-corpo");
     try {
       const probas = await q(db.from("probas").select("*, tipo_de_resultado(*)").order("tipo").order("nome_proba"));
@@ -503,12 +716,12 @@
               <td>${esc(p.medida)} (${esc(p.tipo_de_resultado.unidade)})</td><td>${esc(p.tipo_de_resultado.mellor_resultado)}</td>
               <td class="num">${p.intentos_permitidos}</td><td>${esc(p.marca_que_conta)}</td></tr>`).join("")}</tbody>
           </table></div>
-          <p class="suave">Toca unha proba para ver ou crear o seu baremo.</p>
+          <p class="suave">Toca unha proba para ver o seu baremo ou a súa rúbrica, cambiala ou borrala.</p>
           <div class="accions"><button class="primario" id="pr-nova">+ Nova proba</button></div>
           <div id="pr-form"></div>
         </div>
         <div id="pr-baremo"></div>`;
-      corpo.querySelectorAll("tr[data-p]").forEach(tr => tr.addEventListener("click", () => verBaremo(probas.find(p => p.nome_proba === tr.dataset.p))));
+      corpo.querySelectorAll("tr[data-p]").forEach(tr => tr.addEventListener("click", () => verBaremo(probas.find(p => p.nome_proba === tr.dataset.p), tipos)));
       $("#pr-nova").addEventListener("click", () => {
         $("#pr-form").innerHTML = `
           <form id="f-pr">
@@ -535,29 +748,46 @@
     } catch (e) { erroEn(corpo, e); }
   }
 
-  async function verBaremo(p) {
+  async function verBaremo(p, tipos) {
     const caixa = $("#pr-baremo");
     caixa.innerHTML = `<div class="caixa suave">Cargando baremo…</div>`;
     try {
-      const b = await q(db.from("baremo").select("*").eq("nome_proba", p.nome_proba));
+      const [b, indicadores] = await Promise.all([
+        q(db.from("baremo").select("*").eq("nome_proba", p.nome_proba)),
+        q(db.from("indicador").select("*").eq("nome_proba", p.nome_proba).order("numero_indicador"))
+      ]);
       const menor = p.tipo_de_resultado.mellor_resultado === "Menor";
+      const cols = [...new Set(b.map(x => x.idade + "|" + x.sexo))].sort();
       let taboa;
       if (!b.length) {
         taboa = `<p class="suave">Esta proba aínda non ten baremo. Por iso no modelo PROBAS é opcional en PUNTÚASE CON:
-          ${p.tipo === "Escrita" ? "nunha proba escrita a puntuación xa é a nota, así que non o necesita." : "ata que teña baremo non dará nota."}</p>`;
+          ${p.tipo === "Escrita" ? "nunha proba escrita a puntuación xa é a nota, así que non o necesita." : indicadores.length ? "valórase coa rúbrica de abaixo." : "ata que teña baremo ou rúbrica, a marca que escribas será directamente a nota."}</p>`;
       } else {
-        const cols = [...new Set(b.map(x => x.idade + "|" + x.sexo))].sort();
         const notas = [...new Set(b.map(x => Number(x.nota)))].sort((a, c) => c - a);
         const celda = (n, col) => { const r = b.find(x => Number(x.nota) === n && x.idade + "|" + x.sexo === col); return r ? fmtNum(r.marca_necesaria, 2) : "—"; };
         taboa = `<p class="suave">Marca necesaria para cada nota, segundo a idade e o sexo. Mellor resultado: ${esc(p.tipo_de_resultado.mellor_resultado.toLowerCase())}.</p>
           <div class="tabla-envoltorio"><table>
             <thead><tr><th>Nota</th>${cols.map(c => { const [i, s] = c.split("|"); return `<th class="num">${i} anos<br>${esc(s)}</th>`; }).join("")}</tr></thead>
-            <tbody>${notas.map(n => `<tr><td><strong>${n}</strong></td>${cols.map(c => `<td class="num">${celda(n, c)}</td>`).join("")}</tr>`).join("")}</tbody>
+            <tbody>${notas.map(n => `<tr><td><strong>${n}</strong></td>${cols.map(c => `<td class="num">${celda(n, c)}</td>`).join("")}</tr>`).join("")}
+              <tr><td class="suave">Borrar</td>${cols.map(c => `<td class="num"><button class="pequeno" data-borrar-bar="${esc(c)}" title="Borrar o baremo desta idade e sexo">✕</button></td>`).join("")}</tr></tbody>
           </table></div>`;
       }
-      caixa.innerHTML = `<div class="caixa"><h3 style="margin-top:0">Baremo · ${esc(p.nome_proba)} (${esc(p.tipo_de_resultado.unidade)})</h3>
+      const sumaInd = indicadores.reduce((s, i) => s + Number(i.peso), 0);
+      caixa.innerHTML = `<div class="caixa"><h3 style="margin-top:0">${esc(p.nome_proba)} (${esc(p.tipo_de_resultado.unidade)})</h3>
+        <details><summary>Cambiar ou borrar a proba</summary>
+          <form id="f-pr-ed"><div class="fila">
+            <div><label>Tipo</label><select name="tipo">${opcions(["Física", "Escrita"], p.tipo)}</select></div>
+            <div><label>Mídese en</label><select name="medida">${tipos.map(t => `<option value="${esc(t.medida)}" ${t.medida === p.medida ? "selected" : ""}>${esc(t.medida)} (${esc(t.unidade)})</option>`).join("")}</select></div>
+            <div><label>Intentos permitidos</label><input name="intentos_permitidos" type="number" min="1" required value="${p.intentos_permitidos}"></div>
+            <div><label>Marca que conta</label><select name="marca_que_conta">${opcions(["Mellor intento", "Media dos intentos"], p.marca_que_conta)}</select></div>
+          </div>
+          <div class="accions"><button type="submit">Gardar cambios</button><button type="button" id="pr-borrar" class="pequeno">Borrar a proba</button></div>
+          <p class="suave" style="margin-bottom:0">Só se pode borrar unha proba que aínda non ten marcas nin está en ningunha unidade didáctica.</p><div class="msx"></div></form>
+        </details>
+
+        <h3>📏 Baremo</h3>
         ${taboa}
-        <h3>Crear ou cambiar o baremo dunha idade e sexo</h3>
+        <details><summary><strong>Crear ou cambiar o baremo dunha idade e sexo</strong></summary>
         <p class="suave">Escribe a marca que dá un 5 e canto ten que ${menor ? "baixar" : "subir"} a marca por cada punto de nota: a app crea as 10 notas dunha vez. Se xa existían, substitúense.</p>
         <form id="f-bar">
           <div class="fila">
@@ -568,11 +798,51 @@
           </div>
           <div class="accions"><button class="primario" type="submit">Gardar baremo</button></div>
           <div id="bar-msx"></div>
-        </form></div>`;
+        </form></details>
+
+        <h3>📋 Rúbrica ${indicadores.length ? `<span class="suave" style="font-weight:400;font-size:.85rem">· pesos ${fmtNum(sumaInd)}</span>` : ""}</h3>
+        <p class="suave">Para probas prácticas (técnica, táctica, expresión…): en vez dunha soa nota, valóranse uns indicadores do 1 ao 4
+          (1 non conseguido · 2 en proceso · 3 conseguido · 4 excelente). A nota é a media ponderada dos niveis × 2,5: todo en 4 é un 10 e todo en 2 é un 5.
+          Así a nota é máis obxectiva e o alumno sabe que ten que mellorar.</p>
+        ${indicadores.length ? `<div class="tabla-envoltorio"><table><thead><tr><th class="num">Nº</th><th>Indicador</th><th class="num">Peso</th><th></th></tr></thead><tbody>
+          ${indicadores.map(i => `<tr><td class="num">${i.numero_indicador}</td><td>${esc(i.descricion)}</td><td class="num">${fmtNum(i.peso)}</td>
+            <td><button class="pequeno" data-quitar-ind="${i.numero_indicador}" title="Quitar">✕</button></td></tr>`).join("")}</tbody></table></div>`
+          : '<p class="suave">Esta proba aínda non ten rúbrica.</p>'}
+        <form id="f-ind"><div class="fila">
+          <div style="flex:4 1 260px"><label>Novo indicador</label><input name="descricion" required placeholder="p. ex. Toque de dedos: mans sobre a fronte e extensión de brazos"></div>
+          <div><label>Peso</label><input name="peso" inputmode="decimal" required value="25"></div>
+          <div style="flex:0 0 auto"><button type="submit">Engadir</button></div>
+        </div><div class="msx"></div></form>
+      </div>`;
+      const recargar = () => verBaremo(p, tipos);
+      $("#f-pr-ed").addEventListener("submit", async ev => {
+        ev.preventDefault(); const fm = ev.target, f = Object.fromEntries(new FormData(fm));
+        try { f.intentos_permitidos = Number(f.intentos_permitidos); await q(db.from("probas").update(f).eq("nome_proba", p.nome_proba)); pantallaProbas(); }
+        catch (e) { fm.querySelector(".msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
+      });
+      const bp = $("#pr-borrar");
+      bp.addEventListener("click", async () => {
+        if (!seguro(bp, "Seguro? Toca outra vez para borrala")) return;
+        try {
+          const [m, u] = await Promise.all([
+            db.from("realizan").select("*", { count: "exact", head: true }).eq("nome_proba", p.nome_proba).then(r => r.count || 0),
+            db.from("pertencen_a").select("*", { count: "exact", head: true }).eq("nome_proba", p.nome_proba).then(r => r.count || 0)]);
+          if (m || u) throw new Error(`non se pode borrar: ${m ? "xa ten marcas" : ""}${m && u ? " e " : ""}${u ? `está en ${u} unidade(s) didáctica(s)` : ""}`);
+          await q(db.from("baremo").delete().eq("nome_proba", p.nome_proba));
+          await q(db.from("probas").delete().eq("nome_proba", p.nome_proba));
+          caixa.innerHTML = ""; pantallaProbas();
+        } catch (e) { $("#f-pr-ed .msx").innerHTML = aviso("erro", e.message); }
+      });
+      caixa.querySelectorAll("[data-borrar-bar]").forEach(bt => bt.addEventListener("click", async () => {
+        if (!seguro(bt, "Seguro?")) return;
+        const [idade, sexo] = bt.dataset.borrarBar.split("|");
+        try { await q(db.from("baremo").delete().eq("nome_proba", p.nome_proba).eq("idade", Number(idade)).eq("sexo", sexo)); recargar(); }
+        catch (e) { $("#bar-msx").innerHTML = aviso("erro", "Non se borrou: " + e.message); }
+      }));
       $("#f-bar").addEventListener("submit", async ev => {
         ev.preventDefault();
         const f = Object.fromEntries(new FormData(ev.target));
-        const base = Number(f.base.replace(",", ".")), paso = Math.abs(Number(f.paso.replace(",", ".")));
+        const base = aNumero(f.base), paso = Math.abs(aNumero(f.paso));
         try {
           if (isNaN(base) || isNaN(paso) || !paso) throw new Error("a marca e o cambio teñen que ser números");
           const filas = Array.from({ length: 10 }, (_, i) => {
@@ -581,9 +851,23 @@
             return { nome_proba: p.nome_proba, idade: Number(f.idade), sexo: f.sexo, nota, marca_necesaria: Math.round(marca * 100) / 100 };
           });
           await q(db.from("baremo").upsert(filas));
-          verBaremo(p);
+          recargar();
         } catch (e) { $("#bar-msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
       });
+      $("#f-ind").addEventListener("submit", async ev => {
+        ev.preventDefault(); const fm = ev.target, f = Object.fromEntries(new FormData(fm));
+        try {
+          if (!(aNumero(f.peso) > 0)) throw new Error("o peso ten que ser un número maior que 0");
+          const n = indicadores.reduce((m, i) => Math.max(m, i.numero_indicador), 0) + 1;
+          await q(db.from("indicador").insert({ nome_proba: p.nome_proba, numero_indicador: n, descricion: f.descricion.trim(), peso: aNumero(f.peso) }));
+          recargar();
+        } catch (e) { fm.querySelector(".msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
+      });
+      caixa.querySelectorAll("[data-quitar-ind]").forEach(bt => bt.addEventListener("click", async () => {
+        if (!seguro(bt, "Seguro? (bórranse tamén os niveis xa postos)")) return;
+        try { await q(db.from("indicador").delete().eq("nome_proba", p.nome_proba).eq("numero_indicador", Number(bt.dataset.quitarInd))); recargar(); }
+        catch (e) { $("#f-ind .msx").innerHTML = aviso("erro", "Non se borrou: " + e.message); }
+      }));
       caixa.scrollIntoView({ behavior: "smooth" });
     } catch (e) { erroEn(caixa, e); }
   }
@@ -592,15 +876,18 @@
   // CURSO E TRIMESTRES  (TRIMESTRE, AVALIACIÓN, CONTÉN) — do meu centro
   // =====================================================================
   async function pantallaCurso() {
-    pantalla("📅 Curso e trimestres", `<div id="cu-corpo" class="suave">Cargando…</div>`);
+    pantalla("📅 Curso e calendario", `<div id="cu-corpo" class="suave">Cargando…</div>`, "curso");
     const corpo = $("#cu-corpo");
     try {
       const C = CENTRO();
-      const [tri, ava, con] = await Promise.all([
+      const [tri, ava, con, nl] = await Promise.all([
         q(db.from("trimestre").select("*").eq("curso_academico", CURSO_ACADEMICO).order("numero")),
         q(db.from("avaliacion").select("*").eq("curso_academico", CURSO_ACADEMICO).eq("codigo_centro", C).order("curso")),
-        q(db.from("conten").select("*").eq("curso_academico", CURSO_ACADEMICO).eq("codigo_centro", C))
+        q(db.from("conten").select("*").eq("curso_academico", CURSO_ACADEMICO).eq("codigo_centro", C)),
+        q(db.from("dias_non_lectivos").select("*").eq("codigo_centro", C).order("data_inicio"))
       ]);
+      const inicioCurso = tri.length ? tri[0].data_inicio : "", finCurso = tri.length ? tri[tri.length - 1].data_fin : "";
+      const nlCurso = nl.filter(x => !inicioCurso || (x.data_fin >= inicioCurso && x.data_inicio <= finCurso));
       const triFeitos = tri.map(t => t.numero);
       corpo.className = "";
       corpo.innerHTML = `
@@ -640,7 +927,34 @@
           </form>
           <p class="suave" style="margin-bottom:0">Que se avalía en cada trimestre (unidades didácticas, criterios e probas) decídese en <a href="#programacion">📚 Programación didáctica</a>.</p>
         </div>`).join("")}
+
+        <div class="caixa">
+          <h3 style="margin-top:0">④ Días non lectivos do centro</h3>
+          <p class="suave">Festivos e vacacións do calendario escolar e festas locais. Ao programar as sesións automaticamente, a app sáltaos.</p>
+          <div class="tabla-envoltorio"><table><thead><tr><th>Desde</th><th>Ata</th><th>Motivo</th><th></th></tr></thead>
+            <tbody>${nlCurso.map(x => `<tr><td>${diaSemana(x.data_inicio)} ${fmtData(x.data_inicio)}</td><td>${x.data_fin !== x.data_inicio ? diaSemana(x.data_fin) + " " + fmtData(x.data_fin) : ""}</td><td>${esc(x.motivo)}</td>
+              <td><button class="pequeno" data-quitar-nl="${esc(x.data_inicio)}" title="Quitar">✕</button></td></tr>`).join("") || '<tr><td colspan="4" class="suave">Aínda non hai días non lectivos.</td></tr>'}</tbody></table></div>
+          <form id="f-nl"><div class="fila">
+            <div><label>Desde</label><input name="data_inicio" type="date" required></div>
+            <div><label>Ata (se é máis dun día)</label><input name="data_fin" type="date"></div>
+            <div style="flex:2 1 200px"><label>Motivo</label><input name="motivo" required placeholder="p. ex. Vacacións de Entroido"></div>
+            <div style="flex:0 0 auto"><button type="submit">Engadir</button></div>
+          </div><div class="msx"></div></form>
+        </div>
 `;
+      $("#f-nl").addEventListener("submit", async ev => {
+        ev.preventDefault(); const fm = ev.target, f = Object.fromEntries(new FormData(fm));
+        try {
+          const fin = f.data_fin || f.data_inicio;
+          if (fin < f.data_inicio) throw new Error("a data final é anterior á inicial");
+          await q(db.from("dias_non_lectivos").upsert({ codigo_centro: C, data_inicio: f.data_inicio, data_fin: fin, motivo: f.motivo.trim() }));
+          pantallaCurso();
+        } catch (e) { fm.querySelector(".msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
+      });
+      corpo.querySelectorAll("[data-quitar-nl]").forEach(bt => bt.addEventListener("click", async () => {
+        try { await q(db.from("dias_non_lectivos").delete().eq("codigo_centro", C).eq("data_inicio", bt.dataset.quitarNl)); pantallaCurso(); }
+        catch (e) { $("#f-nl .msx").innerHTML = aviso("erro", "Non se borrou: " + e.message); }
+      }));
 
       $("#f-tri").addEventListener("submit", async ev => {
         ev.preventDefault();
@@ -688,7 +1002,7 @@
   }
 
   async function pantallaProgramacion(grupoSel, udSel) {
-    pantalla("📚 Programación didáctica", `<div id="pg-corpo" class="suave">Cargando…</div>`);
+    pantalla("📚 Programación didáctica", `<div id="pg-corpo" class="suave">Cargando…</div>`, "programacion");
     const corpo = $("#pg-corpo");
     try {
       const gs = await grupos();
@@ -702,11 +1016,12 @@
         $("#pg-grupo").addEventListener("change", e => pantallaProgramacion(e.target.value));
         return;
       }
-      const [uds, crit, sesions, tri] = await Promise.all([
+      const [uds, crit, sesions, tri, horario] = await Promise.all([
         udsDoCurso(curso),
         q(db.from("avaliase_con").select("numero_ud, peso").eq("curso_academico", CURSO_ACADEMICO).eq("codigo_centro", CENTRO()).eq("curso", curso)),
         todas(() => db.from("clases_diarias").select("numero_ud, data_hora").eq("codigo_centro", CENTRO()).eq("grupo", grupoSel)),
-        q(db.from("trimestre").select("numero").eq("curso_academico", CURSO_ACADEMICO).order("numero"))
+        q(db.from("trimestre").select("numero").eq("curso_academico", CURSO_ACADEMICO).order("numero")),
+        q(db.from("horario").select("*").eq("curso_academico", CURSO_ACADEMICO).eq("codigo_centro", CENTRO()).eq("grupo", grupoSel).order("dia_semana").order("hora_inicio"))
       ]);
       const nCrit = n => crit.filter(c => c.numero_ud === n).length, sumaCrit = n => crit.filter(c => c.numero_ud === n).reduce((s, c) => s + Number(c.peso), 0);
       const nSes = n => sesions.filter(s => s.numero_ud === n).length, feitas = n => sesions.filter(s => s.numero_ud === n && s.data_hora.slice(0, 10) < hoxe()).length;
@@ -718,6 +1033,18 @@
             <div><label>Programación do curso</label><input value="${esc(curso)} · ${CURSO_ACADEMICO}" readonly></div>
           </div>
           <p class="suave">As unidades didácticas son do curso (comúns para todos os grupos de ${esc(curso)} do teu centro). As sesións son de cada grupo. Toca unha UD para ver os seus criterios de avaliación, probas, sesións e adaptacións.</p>
+          <div class="accions" style="margin-top:0"><button id="pg-pdf">🖨️ Programación de ${esc(curso)} en PDF</button></div>
+        </div>
+        <div class="caixa">
+          <h3 style="margin-top:0">🕒 Horario de ${esc(grupoSel)}</h3>
+          <p>${horario.map(h => `<span class="etiqueta">${DIAS[h.dia_semana]} ${h.hora_inicio.slice(0, 5)} · ${esc(h.lugar)} <a href="#" data-quitar-hor="${h.dia_semana}|${h.hora_inicio}" title="Quitar">✕</a></span>`).join(" ") || '<span class="suave">Aínda sen horario.</span>'}</p>
+          <form id="f-hor"><div class="fila">
+            <div><label>Día</label><select name="dia">${[1, 2, 3, 4, 5].map(n => `<option value="${n}">${DIAS[n]}</option>`).join("")}</select></div>
+            <div><label>Hora</label><input name="hora" type="time" required></div>
+            <div><label>Lugar habitual</label><input name="lugar" required value="Pavillón"></div>
+            <div style="flex:0 0 auto"><button type="submit">Engadir ao horario</button></div>
+          </div><div class="msx"></div></form>
+          <p class="suave" style="margin-bottom:0">Co horario, cada unidade prográmase soa: abre a UD e usa <strong>⚡ Programar automaticamente</strong>.</p>
         </div>
         ${[1, 2, 3].map(t => { const l = uds.filter(u => u.trimestre === t); const sp = l.reduce((s, u) => s + Number(u.peso_ud), 0);
           return `<div class="caixa"><h3 style="margin-top:0">${t}º trimestre ${l.length ? `<span class="suave" style="font-weight:400;font-size:.85rem">· pesos ${fmtNum(sp)} %</span>` : ""}</h3>
@@ -738,6 +1065,17 @@
         </div>
         <div id="pg-ud"></div>`;
       $("#pg-grupo").addEventListener("change", e => pantallaProgramacion(e.target.value));
+      $("#pg-pdf").addEventListener("click", () => imprimirProgramacion(curso).catch(e => alert("Non se puido facer o PDF: " + e.message)));
+      $("#f-hor").addEventListener("submit", async ev => {
+        ev.preventDefault(); const fm = ev.target, f = Object.fromEntries(new FormData(fm));
+        try { await q(db.from("horario").upsert({ curso_academico: CURSO_ACADEMICO, grupo: grupoSel, codigo_centro: CENTRO(), dia_semana: Number(f.dia), hora_inicio: f.hora, lugar: f.lugar.trim() })); pantallaProgramacion(grupoSel); }
+        catch (e) { fm.querySelector(".msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
+      });
+      corpo.querySelectorAll("[data-quitar-hor]").forEach(a => a.addEventListener("click", async ev => {
+        ev.preventDefault(); const [d, h] = a.dataset.quitarHor.split("|");
+        try { await q(db.from("horario").delete().eq("curso_academico", CURSO_ACADEMICO).eq("codigo_centro", CENTRO()).eq("grupo", grupoSel).eq("dia_semana", Number(d)).eq("hora_inicio", h)); pantallaProgramacion(grupoSel); }
+        catch (e) { $("#f-hor .msx").innerHTML = aviso("erro", "Non se borrou: " + e.message); }
+      }));
       corpo.querySelectorAll("tr[data-ud]").forEach(tr => tr.addEventListener("click", () => verUD(grupoSel, curso, Number(tr.dataset.ud))));
       $("#f-ud").addEventListener("submit", async ev => {
         ev.preventDefault();
@@ -760,7 +1098,7 @@
     const K = claveUD(curso, numero);
     const filtro = consulta => consulta.eq("curso_academico", K.curso_academico).eq("codigo_centro", K.codigo_centro).eq("curso", curso).eq("numero_ud", numero);
     try {
-      const [udR, crit, oficiais, per, probas, sesions, adap, lista] = await Promise.all([
+      const [udR, crit, oficiais, per, probas, sesions, adap, lista, horario, nonLect, tri, todasSes, udsCurso] = await Promise.all([
         q(filtro(db.from("unidade_didactica").select("*"))),
         q(filtro(db.from("avaliase_con").select("*, criterio_avaliacion(*)")).order("codigo_criterio")),
         q(db.from("criterio_avaliacion").select("*").eq("curso", curso).order("codigo")),
@@ -768,9 +1106,22 @@
         q(db.from("probas").select("nome_proba, tipo").order("nome_proba")),
         q(filtro(db.from("clases_diarias").select("*")).eq("grupo", grupo).order("data_hora")),
         q(filtro(db.from("adaptacion").select("*"))),
-        alumnosDoGrupo(grupo)
+        alumnosDoGrupo(grupo),
+        q(db.from("horario").select("*").eq("curso_academico", CURSO_ACADEMICO).eq("codigo_centro", CENTRO()).eq("grupo", grupo).order("hora_inicio")),
+        q(db.from("dias_non_lectivos").select("*").eq("codigo_centro", CENTRO())),
+        q(db.from("trimestre").select("*").eq("curso_academico", CURSO_ACADEMICO)),
+        todas(() => db.from("clases_diarias").select("data_hora").eq("codigo_centro", CENTRO()).eq("grupo", grupo)),
+        udsDoCurso(curso)
       ]);
       const u = udR[0]; if (!u) { caixa.innerHTML = ""; return; }
+      // Programación automática: desde hoxe (ou o inicio do trimestre da UD, ou despois da última sesión desta UD)
+      // e enche as horas do horario que aínda están libres ata o final do trimestre
+      const tUD = tri.find(t => t.numero === u.trimestre);
+      const ultimaUD = sesions.map(x => x.data_hora.slice(0, 10)).sort().pop();
+      const diaSeguinte = d => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + 1); return x.toISOString().slice(0, 10); };
+      const desdeDef = [hoxe(), tUD ? tUD.data_inicio : "", ultimaUD ? diaSeguinte(ultimaUD) : ""].sort().pop();
+      const faltan = Math.max(0, u.sesions - sesions.length);
+      const tipoDef = (sesions.filter(x => x.tipo_de_clase !== "Avaliación").pop() || {}).tipo_de_clase || "Xogos e deportes";
       const suma = crit.reduce((s, c) => s + Number(c.peso), 0);
       const meusAdap = adap.filter(a => lista.some(x => x.dni_expediente === a.dni_expediente));
       const nomeDe = dni => { const a = lista.find(x => x.dni_expediente === dni); return a ? nomeLista(a) : dni; };
@@ -796,7 +1147,7 @@
             ${crit.map(c => `<tr><td><strong>${esc(c.codigo_criterio)}</strong> <span class="etiqueta">${esc(c.criterio_avaliacion.obxectivo)}</span><br>${esc(c.criterio_avaliacion.descricion)}
               <br><span class="suave" style="font-size:.82rem">Mínimo: ${esc(c.minimo_consecucion)}</span></td>
               <td>${ICONA_INSTR[c.instrumento]} ${esc(c.instrumento)}</td><td class="num">${fmtNum(c.peso)} %</td>
-              <td><button class="pequeno" data-quitar-crit="${esc(c.codigo_criterio)}" title="Quitar">✕</button></td></tr>`).join("")}
+              <td style="white-space:nowrap"><button class="pequeno" data-editar-crit="${esc(c.codigo_criterio)}" title="Cambiar">✏️</button> <button class="pequeno" data-quitar-crit="${esc(c.codigo_criterio)}" title="Quitar">✕</button></td></tr>`).join("")}
           </tbody></table></div>` : '<p class="suave">Aínda non ten criterios. Engade abaixo os do currículo que vas avaliar nesta UD.</p>'}
           <form id="f-crit">
             <label>Criterio do currículo (${esc(curso)})</label>
@@ -823,11 +1174,24 @@
 
         <div class="caixa">
           <h3 style="margin-top:0">🗓️ Sesións de ${esc(grupo)} nesta UD (${sesions.length})</h3>
-          ${sesions.length ? `<div class="tabla-envoltorio"><table><thead><tr><th class="num">Nº</th><th>Día</th><th>Obxectivo</th><th>Lugar</th></tr></thead><tbody>
+          ${sesions.length ? `<div class="tabla-envoltorio"><table><thead><tr><th class="num">Nº</th><th>Día</th><th>Obxectivo</th><th>Lugar</th><th></th></tr></thead><tbody>
             ${sesions.map((s, i) => `<tr${s.data_hora.slice(0, 10) === hoxe() ? ' style="background:var(--acento-suave)"' : ""}><td class="num">${i + 1}</td><td>${diaSemana(s.data_hora)} ${fmtDataHora(s.data_hora)}</td>
-              <td>${esc(s.obxectivo)} ${s.tipo_de_clase === "Avaliación" ? '<span class="etiqueta">Avaliación</span>' : ""}</td><td>${esc(s.lugar)}</td></tr>`).join("")}
-          </tbody></table></div>` : '<p class="suave">Este grupo aínda non ten sesións nesta UD.</p>'}
-          <details style="margin-top:10px"><summary><strong>+ Programar sesións desta UD</strong></summary>
+              <td>${esc(s.obxectivo)} ${s.tipo_de_clase === "Avaliación" ? '<span class="etiqueta">Avaliación</span>' : ""}</td><td>${esc(s.lugar)}</td>
+              <td><button class="pequeno" data-editar-ses="${i}" title="Cambiar ou borrar">✏️</button></td></tr>`).join("")}
+          </tbody></table></div><div id="ses-ed"></div>` : '<p class="suave">Este grupo aínda non ten sesións nesta UD.</p>'}
+          <details style="margin-top:10px" ${sesions.length ? "" : "open"}><summary><strong>⚡ Programar automaticamente</strong> ${faltan ? `<span class="suave">(faltan ${faltan} de ${u.sesions})</span>` : ""}</summary>
+            ${horario.length ? `<form id="f-auto">
+              <p class="suave">A app reparte as sesións no horario de ${esc(grupo)} (${horario.map(h => `${DIAS[h.dia_semana]} ${h.hora_inicio.slice(0, 5)}`).join(", ")}), a partir da data que indiques, saltando os días non lectivos e as horas que xa teñen sesión. Antes de gardar, verás as datas.</p>
+              <div class="fila">
+                <div><label>Nº de sesións</label><input name="n" type="number" min="1" max="60" required value="${faltan || 1}"></div>
+                <div><label>Desde</label><input name="desde" type="date" required value="${desdeDef}"></div>
+                <div><label>Tipo de clase</label><input name="tipo" list="tipos-clase" required value="${esc(tipoDef)}"></div>
+              </div>
+              <div class="fila"><div><label>A última sesión é de avaliación coa proba (opcional)</label><select name="proba"><option value="">Non</option>${opcions(per.map(x => x.nome_proba).filter(x => x !== "Exame teórico").concat(per.some(x => x.nome_proba === "Exame teórico") ? ["Exame teórico"] : []))}</select></div></div>
+              <div class="accions"><button type="submit">Ver as datas</button></div><div id="auto-prev"></div>
+            </form>` : aviso("info", `Primeiro pon o horario de ${grupo} (arriba, en 🕒 Horario) e a app programará soa as sesións.`)}
+          </details>
+          <details style="margin-top:10px"><summary><strong>+ Programar sesións á man</strong></summary>
             <form id="f-pg">
               <div class="fila">
                 <div><label>Data</label><input name="data" type="date" required value="${hoxe()}"></div>
@@ -880,12 +1244,28 @@
       $("#f-crit").addEventListener("submit", async ev => {
         ev.preventDefault(); const fm = ev.target, f = Object.fromEntries(new FormData(fm));
         try {
+          if (fm.dataset.editar) {
+            if (!(num(f.peso) > 0)) throw new Error("o peso ten que ser un número maior que 0");
+            await q(filtro(db.from("avaliase_con").update({ instrumento: f.instrumento, peso: num(f.peso), minimo_consecucion: f.minimo_consecucion.trim() })).eq("codigo_criterio", fm.dataset.editar));
+            return recargar();
+          }
           if (!f.codigo_criterio) throw new Error("xa están todos os criterios deste curso nesta UD");
           if (!(num(f.peso) > 0)) throw new Error("o peso ten que ser un número maior que 0");
           await q(db.from("avaliase_con").insert({ ...K, codigo_criterio: f.codigo_criterio, instrumento: f.instrumento, peso: num(f.peso), minimo_consecucion: f.minimo_consecucion.trim() }));
           recargar();
         } catch (e) { erroForm(fm, e); }
       });
+      caixa.querySelectorAll("[data-editar-crit]").forEach(b => b.addEventListener("click", () => {
+        const c = crit.find(x => x.codigo_criterio === b.dataset.editarCrit), fm = $("#f-crit");
+        fm.dataset.editar = c.codigo_criterio;
+        fm.innerHTML = `<h3>Cambiar ${esc(c.codigo_criterio)}</h3><div class="fila">
+            <div><label>Instrumento</label><select name="instrumento">${opcions(INSTRUMENTOS, c.instrumento)}</select></div>
+            <div><label>Peso na UD (%)</label><input name="peso" inputmode="decimal" required value="${fmtNum(c.peso)}"></div></div>
+          <label>Mínimo de consecución</label><input name="minimo_consecucion" required value="${esc(c.minimo_consecucion)}">
+          <div class="accions"><button type="submit" class="primario">Gardar cambios</button><button type="button" id="crit-cancelar">Cancelar</button></div><div class="msx"></div>`;
+        $("#crit-cancelar").addEventListener("click", recargar);
+        fm.scrollIntoView({ behavior: "smooth", block: "center" });
+      }));
       caixa.querySelectorAll("[data-quitar-crit]").forEach(b => b.addEventListener("click", async () => {
         try { await q(filtro(db.from("avaliase_con").delete()).eq("codigo_criterio", b.dataset.quitarCrit)); recargar(); } catch (e) { erroForm($("#f-crit"), e); }
       }));
@@ -902,6 +1282,74 @@
         ev.preventDefault();
         try { await q(filtro(db.from("pertencen_a").delete()).eq("nome_proba", a.dataset.quitarProba)); recargar(); } catch (e) { erroForm($("#f-proba-ud"), e); }
       }));
+      // Cambiar ou borrar unha sesión. Se cambia o día, a asistencia e as faltas van con ela (en Supabase: on update cascade)
+      caixa.querySelectorAll("[data-editar-ses]").forEach(b => b.addEventListener("click", () => {
+        const sx = sesions[Number(b.dataset.editarSes)], ed = $("#ses-ed");
+        ed.innerHTML = `<form id="f-ses" class="caixa" style="background:var(--fondo);margin-top:10px"><strong>Sesión ${Number(b.dataset.editarSes) + 1} · ${diaSemana(sx.data_hora)} ${fmtDataHora(sx.data_hora)}</strong>
+          <div class="fila">
+            <div><label>Data</label><input name="data" type="date" required value="${sx.data_hora.slice(0, 10)}"></div>
+            <div><label>Hora</label><input name="hora" type="time" required value="${sx.data_hora.slice(11, 16)}"></div>
+            <div><label>Lugar</label><input name="lugar" required value="${esc(sx.lugar)}"></div>
+          </div>
+          <div class="fila">
+            <div style="flex:3 1 220px"><label>Obxectivo</label><input name="obxectivo" required value="${esc(sx.obxectivo)}"></div>
+            <div><label>Tipo de clase</label><input name="tipo_de_clase" list="tipos-clase" required value="${esc(sx.tipo_de_clase)}"></div>
+          </div>
+          <label>Unidade didáctica</label><select name="numero_ud">${udsCurso.map(x => `<option value="${x.numero_ud}" ${x.numero_ud === numero ? "selected" : ""}>UD ${x.numero_ud} · ${esc(x.titulo)} (${x.trimestre}º trim.)</option>`).join("")}</select>
+          <div class="accions"><button class="primario" type="submit">Gardar cambios</button><button type="button" id="ses-borrar" class="pequeno">Borrar a sesión</button><button type="button" id="ses-cancelar" class="pequeno">Cancelar</button></div>
+          <p class="suave" style="margin-bottom:0">Se cambias o día ou a hora, a asistencia xa gardada vai con ela. Se a borras, bórranse tamén a súa asistencia, as faltas e as incidencias.</p>
+          <div class="msx"></div></form>`;
+        const fm = $("#f-ses"), onde = consulta => consulta.eq("codigo_centro", CENTRO()).eq("grupo", grupo).eq("data_hora", sx.data_hora);
+        fm.scrollIntoView({ behavior: "smooth", block: "center" });
+        $("#ses-cancelar").addEventListener("click", () => ed.innerHTML = "");
+        fm.addEventListener("submit", async ev => {
+          ev.preventDefault(); const f = Object.fromEntries(new FormData(fm));
+          try {
+            await q(onde(db.from("clases_diarias").update({ data_hora: `${f.data}T${f.hora}:00`, numero_ud: Number(f.numero_ud), obxectivo: f.obxectivo.trim(), tipo_de_clase: f.tipo_de_clase.trim(), lugar: f.lugar.trim() })));
+            recargar();
+          } catch (e) { fm.querySelector(".msx").innerHTML = aviso("erro", "Non se gardou: " + (/duplicate|unique/i.test(e.message) ? "xa hai outra sesión dese grupo nese día e hora." : e.message)); }
+        });
+        const bs = $("#ses-borrar");
+        bs.addEventListener("click", async () => {
+          if (!seguro(bs, "Seguro? Bórrase coa súa asistencia. Toca outra vez")) return;
+          try { await q(onde(db.from("clases_diarias").delete())); recargar(); } catch (e) { fm.querySelector(".msx").innerHTML = aviso("erro", "Non se borrou: " + e.message); }
+        });
+      }));
+      // ⚡ PROGRAMACIÓN AUTOMÁTICA: horario do grupo + días non lectivos + horas xa ocupadas
+      const fa = $("#f-auto");
+      if (fa) fa.addEventListener("submit", ev => {
+        ev.preventDefault(); const f = Object.fromEntries(new FormData(fa)), prev = $("#auto-prev");
+        const n = Number(f.n), ocupadas = new Set(todasSes.map(x => x.data_hora.slice(0, 16)));
+        const datas = [], d = new Date(f.desde + "T12:00:00"), limite = tUD ? tUD.data_fin : null;
+        let fora = false;
+        for (let i = 0; datas.length < n && i < 400; i++) {
+          const dia = d.toISOString().slice(0, 10);
+          if (limite && dia > limite) { fora = true; break; }
+          const libre = !nonLect.some(x => dia >= x.data_inicio && dia <= x.data_fin);
+          if (libre) for (const h of horario.filter(h => h.dia_semana === d.getDay())) {
+            const dh = `${dia}T${h.hora_inicio.slice(0, 5)}`;
+            if (!ocupadas.has(dh) && datas.length < n) datas.push({ data_hora: dh + ":00", lugar: h.lugar });
+          }
+          d.setDate(d.getDate() + 1);
+        }
+        if (!datas.length) { prev.innerHTML = aviso("erro", `Todas as horas do horario de ${grupo} xa teñen sesión desde o ${fmtData(f.desde)} ata o final do ${u.trimestre}º trimestre. Move ou borra algunha sesión doutra UD, ou engade outra hora ao horario.`); return; }
+        const filas = datas.map((x, i) => {
+          const ultima = i === datas.length - 1 && f.proba && datas.length === n;
+          return { data_hora: x.data_hora, grupo, ...K, lugar: x.lugar, obxectivo: ultima ? "Avaliación: " + f.proba : `${u.titulo}: sesión ${sesions.length + i + 1}`, tipo_de_clase: ultima ? "Avaliación" : f.tipo.trim() };
+        });
+        prev.innerHTML = `${datas.length < n ? aviso("info", `Só collen ${datas.length} das ${n} sesións antes do final do ${u.trimestre}º trimestre (${fmtData(limite)}).`) : ""}
+          <div class="tabla-envoltorio"><table><thead><tr><th class="num">Nº</th><th>Día</th><th>Obxectivo</th><th>Lugar</th></tr></thead><tbody>
+          ${filas.map((x, i) => `<tr><td class="num">${sesions.length + i + 1}</td><td>${diaSemana(x.data_hora)} ${fmtDataHora(x.data_hora)}</td><td>${esc(x.obxectivo)}</td><td>${esc(x.lugar)}</td></tr>`).join("")}</tbody></table></div>
+          <div class="accions"><button type="button" class="primario" id="auto-gardar">Gardar estas ${filas.length} sesións</button></div><div id="auto-msx"></div>`;
+        $("#auto-gardar").addEventListener("click", async () => {
+          try {
+            const funcion = await miñaFuncion(grupo);
+            await q(db.from("clases_diarias").insert(filas));
+            await q(db.from("imparte").upsert(filas.map(c => ({ dni_profe: profeActual.dni, data_hora: c.data_hora, grupo, codigo_centro: c.codigo_centro, funcion }))));
+            recargar();
+          } catch (e) { $("#auto-msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
+        });
+      });
       // Unha sesión de avaliación chámase "Avaliación: <proba>": así o Día de probas sabe soa que proba toca
       $("#pg-proba").addEventListener("change", e => {
         const f = $("#f-pg");
@@ -940,6 +1388,62 @@
     } catch (e) { erroEn(caixa, e); }
   }
 
+  // 🖨️ PROGRAMACIÓN DIDÁCTICA EN PDF: o documento do departamento, feito cos datos da app
+  async function imprimirProgramacion(curso) {
+    const C = CENTRO(), doCurso = (t, sel = "*") => db.from(t).select(sel).eq("curso_academico", CURSO_ACADEMICO).eq("codigo_centro", C).eq("curso", curso);
+    const [uds, crit, per, con, oficiais, ava] = await Promise.all([
+      udsDoCurso(curso), q(doCurso("avaliase_con", "*, criterio_avaliacion(*)").order("numero_ud").order("codigo_criterio")),
+      q(doCurso("pertencen_a").order("nome_proba")), q(doCurso("conten").order("numero")),
+      q(db.from("criterio_avaliacion").select("*").eq("curso", curso).order("codigo")), q(doCurso("avaliacion"))
+    ]);
+    const bach = /BAC/i.test(curso);
+    const pesoT = n => { const c = con.find(x => x.numero === n); return c ? fmtNum(c.peso_trimestre) + " %" : "sen peso"; };
+    const ondeSe = cod => crit.filter(c => c.codigo_criterio === cod).map(c => "UD " + c.numero_ud);
+    const avaliados = oficiais.filter(o => ondeSe(o.codigo).length).length;
+    const instr = c => `${ICONA_INSTR[c.instrumento]} ${esc(c.instrumento)}`;
+    const html = `
+      <p><strong>Centro:</strong> ${esc(centroActual ? `${centroActual.nome} (${centroActual.concello}) · ${centroActual.codigo_centro}` : C)} ·
+        <strong>Curso:</strong> ${esc(curso)} · <strong>Curso académico:</strong> ${CURSO_ACADEMICO} · <strong>Profesor/a:</strong> ${esc(profeActual.nome)}
+        ${ava[0] ? ` · <strong>Avaliación final:</strong> ${fmtData(ava[0].data_avaliacion_final)}` : ""}</p>
+      <p><strong>Marco normativo:</strong> Lei Orgánica 3/2020 (LOMLOE) e ${bach ? "Decreto 157/2022, do 15 de setembro (Bacharelato)" : "Decreto 156/2022, do 15 de setembro (ESO)"} da Comunidade Autónoma de Galicia.
+        Os textos dos criterios son un resumo do texto oficial.</p>
+
+      <h2>1. Secuenciación das unidades didácticas</h2>
+      <table><thead><tr><th>Trimestre</th><th>UD</th><th>Título</th><th class="num">Sesións</th><th class="num">Peso no trimestre</th><th class="num">Criterios</th></tr></thead>
+        <tbody>${uds.map(u => `<tr><td>${u.trimestre}º</td><td>${u.numero_ud}</td><td>${esc(u.titulo)}</td><td class="num">${u.sesions}</td><td class="num">${fmtNum(u.peso_ud)} %</td>
+          <td class="num">${crit.filter(c => c.numero_ud === u.numero_ud).length}</td></tr>`).join("")}</tbody></table>
+      <p>Total: ${uds.length} unidades didácticas e ${uds.reduce((s, u) => s + u.sesions, 0)} sesións previstas.</p>
+
+      <h2>2. Avaliación e cualificación</h2>
+      <h3>Instrumentos de avaliación</h3>
+      <ul><li><strong>👀 Observación diaria</strong>: en cada sesión rexístrase a asistencia e sete ítems de actitude (puntualidade, roupa e hixiene, participación e esforzo, compañeirismo e xogo limpo, coidado do material e instalacións, respecto e atención ás explicacións).</li>
+        <li><strong>🏃 Probas físicas e prácticas</strong>: probas de condición física cualificadas cun baremo por idade e sexo, e probas prácticas valoradas cunha rúbrica de indicadores (niveis 1 a 4).</li>
+        <li><strong>📝 Probas escritas</strong> sobre os contidos das unidades.</li></ul>
+      <h3>Cálculo da nota</h3>
+      <p>Cada criterio de avaliación toma a nota do instrumento co que se avalía nesa unidade. A nota da unidade didáctica é a media ponderada dos seus criterios;
+        a do trimestre, a media ponderada das unidades (segundo o peso de cada unha); e a nota final, a media dos trimestres con estes pesos:
+        1º trimestre ${pesoT(1)}, 2º trimestre ${pesoT(2)} e 3º trimestre ${pesoT(3)}.</p>
+      <h3>Atención á diversidade</h3>
+      <p>O alumnado que o precise (lesións, exencións temporais, necesidades específicas de apoio educativo) pode ter unha adaptación nunha unidade didáctica, que cambia o peso de cada instrumento sen deixar de avaliar os mesmos criterios. O alumnado lesionado ou exento asiste á clase e avalíase a súa actitude.</p>
+      <h3>Recuperación</h3>
+      <p>O alumnado que non acade un 5 nunha unidade didáctica realiza unha actividade de recuperación centrada nos criterios non acadados. Se a nota da recuperación é maior, substitúe a da unidade.</p>
+
+      <h2>3. Unidades didácticas</h2>
+      ${uds.map(u => { const cs = crit.filter(c => c.numero_ud === u.numero_ud), ps = per.filter(x => x.numero_ud === u.numero_ud);
+        return `<h3>UD ${u.numero_ud}. ${esc(u.titulo)}</h3>
+        <p>${u.trimestre}º trimestre · ${u.sesions} sesións · peso na nota do trimestre: ${fmtNum(u.peso_ud)} %</p>
+        ${cs.length ? `<table><thead><tr><th>Criterio</th><th>Obx.</th><th>Descrición</th><th>Instrumento</th><th class="num">Peso</th><th>Mínimo de consecución</th></tr></thead>
+          <tbody>${cs.map(c => `<tr><td>${esc(c.codigo_criterio)}</td><td>${esc(c.criterio_avaliacion.obxectivo)}</td><td>${esc(c.criterio_avaliacion.descricion)}</td>
+            <td>${instr(c)}</td><td class="num">${fmtNum(c.peso)} %</td><td>${esc(c.minimo_consecucion)}</td></tr>`).join("")}</tbody></table>` : "<p>Sen criterios asignados.</p>"}
+        ${ps.length ? `<p><strong>Probas:</strong> ${ps.map(x => `${esc(x.nome_proba)}${Number(x.peso_probas) !== 1 ? ` (peso ${fmtNum(x.peso_probas)})` : ""}`).join(" · ")}</p>` : ""}`; }).join("")}
+
+      <h2>4. Criterios do currículo de ${esc(curso)} e onde se avalían</h2>
+      <p>Avalíanse <strong>${avaliados} de ${oficiais.length}</strong> criterios do currículo.${avaliados < oficiais.length ? " Os marcados con ⚠ aínda non están en ningunha unidade didáctica." : ""}</p>
+      <table><thead><tr><th>Criterio</th><th>Obx.</th><th>Descrición</th><th>Avalíase en</th></tr></thead>
+        <tbody>${oficiais.map(o => { const en = ondeSe(o.codigo); return `<tr><td>${esc(o.codigo)}</td><td>${esc(o.obxectivo)}</td><td>${esc(o.descricion)}</td><td>${en.length ? en.join(", ") : "⚠ Sen avaliar"}</td></tr>`; }).join("")}</tbody></table>`;
+    imprimir(`Programación didáctica de Educación Física · ${curso}`, html);
+  }
+
   // =====================================================================
   // CLASE DE HOXE  (CLASES DIARIAS, IMPARTE, ASISTEN A)
   // Escolles grupo; a data e hora son as de agora (pódense cambiar) e a app
@@ -953,18 +1457,21 @@
   ];
   const SIMBOLOS = { 2: [["👍", 1], ["👎", 0]], 3: [["✅", 2], ["🟡", 1], ["❌", 0]] };
 
+  // Desde ⏳ Pendentes pódese ir directamente a unha sesión ou a unha proba concreta
+  let destino = null;
   async function pantallaClase() {
-    pantalla("📋 Clase de hoxe", `<div id="cl-corpo" class="suave">Cargando…</div>`);
+    pantalla("📋 Clase de hoxe", `<div id="cl-corpo" class="suave">Cargando…</div>`, "clase");
     const corpo = $("#cl-corpo");
     try {
       const gs = await grupos();
       corpo.className = "";
       if (!gs.length) return semGrupos(corpo);
+      let ir = destino && destino.tipo === "clase" ? destino : null; destino = null;
       corpo.innerHTML = `
         <div class="caixa">
           <div class="fila">
-            <div><label>Grupo</label><select id="cl-grupo">${opcions(gs)}</select></div>
-            <div><label>Data e hora</label><input id="cl-data" type="datetime-local" value="${agoraLocal()}"></div>
+            <div><label>Grupo</label><select id="cl-grupo">${opcions(gs, ir && ir.grupo)}</select></div>
+            <div><label>Data e hora</label><input id="cl-data" type="datetime-local" value="${ir ? ir.data_hora.slice(0, 16) : agoraLocal()}"></div>
           </div>
           <div id="cl-sesion" style="margin-top:12px"></div>
         </div>
@@ -995,8 +1502,11 @@
             ${critD.length ? `<p class="suave" style="margin:6px 0">👀 Hoxe avalías con observación diaria: ${critD.map(c => `<strong>${esc(c.codigo_criterio)}</strong> ${esc(c.criterio_avaliacion.descricion)} (${fmtNum(c.peso)} %)`).join(" · ")}</p>` : ""}
             ${doDia.length > 1 ? `<p class="suave">Este día hai ${doDia.length} sesións deste grupo; collín a máis próxima á hora indicada.</p>` : ""}
             <div class="accions"><button class="primario" id="cl-avaliar">Pasar lista e avaliar</button>
-              ${sesion.obxectivo.startsWith("Avaliación: ") && !sesion.obxectivo.endsWith("Exame teórico") ? '<a class="btn" href="#probas-dia" style="text-decoration:none">⏱️ Ir ao día de probas</a>' : ""}</div>`;
+              ${sesion.obxectivo.startsWith("Avaliación: ") && !sesion.obxectivo.endsWith("Exame teórico") ? '<a class="btn" href="#probas-dia" style="text-decoration:none">⏱️ Ir ao día de probas</a>' : ""}</div>
+            <div id="cl-inc"></div>`;
           $("#cl-avaliar").addEventListener("click", () => avaliarClase(grupo, sesion.data_hora));
+          pintarIncidencias(grupo, sesion.data_hora);
+          if (ir) { ir = null; avaliarClase(grupo, sesion.data_hora); }
         } else {
           const curso = await cursoDoGrupo(grupo), uds = curso ? await udsDoCurso(curso) : [];
           const udDef = await udPorDefecto(grupo, dt + ":00", uds);
@@ -1026,6 +1536,48 @@
       $("#cl-data").addEventListener("change", buscar);
       buscar();
     } catch (e) { erroEn(corpo, e); }
+  }
+
+  // ⚠️ INCIDENCIAS da sesión (INCIDENCIA — OCORRE EN — CLASES DIARIAS; IMPLICAN — ALUMNOS). Só cando pasa algo.
+  const TIPOS_INCIDENCIA = ["Conflito", "Accidente", "Material", "Outra"];
+  async function pintarIncidencias(grupo, dataHora) {
+    const caixa = $("#cl-inc"); if (!caixa) return;
+    const C = CENTRO();
+    try {
+      const [inc, lista] = await Promise.all([
+        q(db.from("incidencia").select("*, implican(dni_expediente)").eq("grupo", grupo).eq("codigo_centro", C).eq("data_hora", dataHora).order("id_incidencia")),
+        alumnosDoGrupo(grupo)]);
+      const nome = d => { const a = lista.find(x => x.dni_expediente === d); return a ? nomeLista(a) : d; };
+      caixa.innerHTML = `<details ${inc.length ? "open" : ""} style="margin-top:12px"><summary><strong>⚠️ Incidencias desta sesión (${inc.length})</strong></summary>
+        ${inc.map(i => `<div class="aviso ${i.tipo === "Material" || i.tipo === "Outra" ? "info" : "erro"}"><strong>${esc(i.tipo)}</strong> · ${esc(i.descricion)}
+          ${i.implican.length ? `<br><span style="font-size:.85rem">👤 ${i.implican.map(x => esc(nome(x.dni_expediente))).join(" · ")}</span>` : ""}
+          <a href="#" data-borrar-inc="${i.id_incidencia}" title="Borrar" style="float:right">✕</a></div>`).join("")}
+        <form id="f-inc">
+          <p class="suave" style="margin:8px 0 0">Rexistra só cando pasa algo. Describe o que pasou e que fixeches, sen datos de saúde.</p>
+          <div class="fila">
+            <div style="flex:0 1 160px"><label>Tipo</label><select name="tipo">${opcions(TIPOS_INCIDENCIA)}</select></div>
+            <div style="flex:3 1 260px"><label>Que pasou e que se fixo</label><input name="descricion" required></div>
+          </div>
+          <label>Alumnado implicado (opcional)</label>
+          <div class="implicados">${lista.map(a => `<label class="check"><input type="checkbox" value="${esc(a.dni_expediente)}"> ${esc(nomeLista(a))}</label>`).join("")}</div>
+          <div class="accions"><button type="submit">Gardar incidencia</button></div><div class="msx"></div>
+        </form></details>`;
+      $("#f-inc").addEventListener("submit", async ev => {
+        ev.preventDefault(); const fm = ev.target, f = Object.fromEntries(new FormData(fm));
+        try {
+          const nova = await q(db.from("incidencia").insert({ data_hora: dataHora, grupo, codigo_centro: C, tipo: f.tipo, descricion: f.descricion.trim() }).select("id_incidencia"));
+          const dnis = [...fm.querySelectorAll(".implicados input:checked")].map(x => x.value);
+          if (dnis.length) await q(db.from("implican").insert(dnis.map(d => ({ id_incidencia: nova[0].id_incidencia, dni_expediente: d }))));
+          pintarIncidencias(grupo, dataHora);
+        } catch (e) { fm.querySelector(".msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
+      });
+      caixa.querySelectorAll("[data-borrar-inc]").forEach(a => a.addEventListener("click", async ev => {
+        ev.preventDefault();
+        if (!seguro(a, "Borrar? ✕")) return;
+        try { await q(db.from("incidencia").delete().eq("id_incidencia", Number(a.dataset.borrarInc))); pintarIncidencias(grupo, dataHora); }
+        catch (e) { $("#f-inc .msx").innerHTML = aviso("erro", "Non se borrou: " + e.message); }
+      }));
+    } catch (e) { caixa.innerHTML = ""; }
   }
 
   // Cada alumno nunha clase: presente (practica normal, lesionado/a ou exento/a) → ASISTEN A;
@@ -1107,12 +1659,13 @@
   // DÍA DE PROBAS  (REALIZAN)
   // =====================================================================
   async function pantallaProbasDia() {
-    pantalla("⏱️ Día de probas", `<div id="pd-corpo" class="suave">Cargando…</div>`);
+    pantalla("⏱️ Día de probas", `<div id="pd-corpo" class="suave">Cargando…</div>`, "probas-dia");
     const corpo = $("#pd-corpo");
     try {
       const [gs, probas] = await Promise.all([grupos(), q(db.from("probas").select("*, tipo_de_resultado(*)").order("nome_proba"))]);
       corpo.className = "";
       if (!gs.length) return semGrupos(corpo);
+      const ir = destino && destino.tipo === "proba" ? destino : null; destino = null;
       corpo.innerHTML = `
         <div class="caixa">
           <div class="fila">
@@ -1141,6 +1694,8 @@
         const caixa = $("#pd-lista");
         try {
           const lista = await alumnosDoGrupo(grupo);
+          const indicadores = await q(db.from("indicador").select("*").eq("nome_proba", p.nome_proba).order("numero_indicador"));
+          if (indicadores.length) return folhaRubrica(caixa, p, indicadores, lista, data);
           const feitas = lista.length ? await q(db.from("realizan").select("*").eq("nome_proba", p.nome_proba).eq("data", data).in("dni_expediente", lista.map(a => a.dni_expediente))) : [];
           const n = p.intentos_permitidos, u = p.tipo_de_resultado.unidade;
           const valor = (dni, i) => { const r = feitas.find(x => x.dni_expediente === dni && x.n_intento === i); return r ? r.marca : ""; };
@@ -1170,11 +1725,64 @@
           });
         } catch (e) { erroEn(caixa, e); }
       });
-      if (deHoxe.length) {
+      if (ir) { $("#pd-grupo").value = ir.grupo; $("#pd-proba").value = ir.proba; $("#pd-abrir").click(); }
+      else if (deHoxe.length) {
         const agora = agoraLocal().slice(11, 16), min = h => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
         escoller(deHoxe.slice().sort((a, b) => Math.abs(min(fmtHora(a.data_hora)) - min(agora)) - Math.abs(min(fmtHora(b.data_hora)) - min(agora)))[0]);
       }
     } catch (e) { erroEn(corpo, e); }
+  }
+
+  // 📋 FOLLA DE RÚBRICA: cada alumno/a, un nivel (1-4) por indicador → ACADAN; a nota da proba gárdase en REALIZAN
+  const NIVEIS = ["Non conseguido", "En proceso", "Conseguido", "Excelente"];
+  async function folhaRubrica(caixa, p, indicadores, lista, data) {
+    const dnis = lista.map(a => a.dni_expediente);
+    const xa = dnis.length ? await q(db.from("acadan").select("*").eq("nome_proba", p.nome_proba).eq("data", data).in("dni_expediente", dnis)) : [];
+    const val = {}; lista.forEach(a => val[a.dni_expediente] = {});
+    xa.forEach(x => { if (val[x.dni_expediente]) val[x.dni_expediente][x.numero_indicador] = x.nivel; });
+    const notaDe = dni => { const v = indicadores.filter(i => val[dni][i.numero_indicador]); if (!v.length) return null;
+      return v.reduce((s, i) => s + val[dni][i.numero_indicador] * Number(i.peso), 0) / v.reduce((s, i) => s + Number(i.peso), 0) * 2.5; };
+    const curto = t => t.split(":")[0];
+    const pintar = () => {
+      const desprazamento = caixa.querySelector(".tabla-envoltorio")?.scrollLeft || 0;
+      caixa.innerHTML = `<div class="caixa">
+        <p class="suave">${esc(p.nome_proba)} · ${fmtData(data)} · rúbrica de ${indicadores.length} indicadores. Toca o nivel de cada indicador:
+          ${NIVEIS.map((n, i) => `<strong>${i + 1}</strong> ${n.toLowerCase()}`).join(" · ")}. Volve tocar un nivel para quitalo. Quen non a fixo, déixao en branco.</p>
+        <details><summary>Ver os indicadores</summary><ol>${indicadores.map(i => `<li>${esc(i.descricion)} <span class="suave">(peso ${fmtNum(i.peso)})</span></li>`).join("")}</ol></details>
+        <div class="tabla-envoltorio"><table class="taboa-clase">
+          <thead><tr><th class="alumno">Apelidos, Nome</th>${indicadores.map(i => `<th class="req" title="${esc(i.descricion)}">${i.numero_indicador}. ${esc(curto(i.descricion))}</th>`).join("")}<th class="num">Nota</th></tr></thead>
+          <tbody>${lista.map(a => { const n = notaDe(a.dni_expediente), incompleta = n != null && indicadores.some(i => !val[a.dni_expediente][i.numero_indicador]);
+            return `<tr><td class="alumno"><span>${esc(nomeLista(a))}</span></td>
+            ${indicadores.map(i => `<td class="req"><span class="niveis">${[1, 2, 3, 4].map(v => `<button class="${val[a.dni_expediente][i.numero_indicador] === v ? "activo" : ""}" data-a="${esc(a.dni_expediente)}" data-i="${i.numero_indicador}" data-v="${v}" title="${NIVEIS[v - 1]}">${v}</button>`).join("")}</span></td>`).join("")}
+            <td class="num">${notaHTML(n)}${incompleta ? ' <span class="erro" title="Faltan indicadores">⚠</span>' : ""}</td></tr>`; }).join("")}</tbody>
+        </table></div>
+        <div class="accions"><button class="primario" id="rb-gardar">Gardar rúbrica</button></div><div id="rb-msx"></div></div>`;
+      caixa.querySelector(".tabla-envoltorio").scrollLeft = desprazamento;
+      caixa.querySelectorAll("[data-v]").forEach(b => b.addEventListener("click", () => {
+        const m = val[b.dataset.a], i = Number(b.dataset.i), v = Number(b.dataset.v);
+        if (m[i] === v) delete m[i]; else m[i] = v;
+        pintar();
+      }));
+      $("#rb-gardar").addEventListener("click", async () => {
+        try {
+          const filas = [], notas = [], sen = [];
+          lista.forEach(a => {
+            const m = val[a.dni_expediente];
+            indicadores.forEach(i => { if (m[i.numero_indicador]) filas.push({ dni_expediente: a.dni_expediente, nome_proba: p.nome_proba, numero_indicador: i.numero_indicador, data, nivel: m[i.numero_indicador] }); });
+            const n = notaDe(a.dni_expediente);
+            if (n == null) sen.push(a.dni_expediente);
+            else notas.push({ dni_expediente: a.dni_expediente, nome_proba: p.nome_proba, data, n_intento: 1, marca: Math.round(n * 100) / 100 });
+          });
+          // Primeiro bórrase o deste día e logo gárdase o que hai agora (así un nivel quitado desaparece)
+          if (dnis.length) await q(db.from("acadan").delete().eq("nome_proba", p.nome_proba).eq("data", data).in("dni_expediente", dnis));
+          if (filas.length) await q(db.from("acadan").insert(filas));
+          if (notas.length) await q(db.from("realizan").upsert(notas));
+          if (sen.length) await q(db.from("realizan").delete().eq("nome_proba", p.nome_proba).eq("data", data).in("dni_expediente", sen));
+          $("#rb-msx").innerHTML = aviso("ok", `Gardado: ${notas.length} alumnos/as con nota na rúbrica${sen.length ? ` e ${sen.length} sen facer` : ""}.`);
+        } catch (e) { $("#rb-msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
+      });
+    };
+    pintar();
   }
 
   // =====================================================================
@@ -1227,15 +1835,54 @@
       if (pctAd) { const mesmo = crit.filter(x => x.instrumento === c.instrumento).reduce((s, x) => s + Number(x.peso), 0); peso = pctAd[c.instrumento] * Number(c.peso) / mesmo; }
       return { ...c, pesoEf: peso, nota: valor[c.instrumento] };
     });
-    return { u, diaria, probas, criterios, adaptado: !!ad, nota: mediaPonderada(criterios.map(c => [c.nota, c.pesoEf])) };
+    // RECUPERAN: se o alumno recuperou a UD e a nota da recuperación é maior, substitúe a calculada
+    const calc = mediaPonderada(criterios.map(c => [c.nota, c.pesoEf]));
+    const rec = (d.rec || []).find(x => x.dni_expediente === a.dni_expediente && x.numero_ud === u.numero_ud);
+    const nota = rec && (calc == null || Number(rec.nota) > calc) ? Number(rec.nota) : calc;
+    return { u, diaria, probas, criterios, adaptado: !!ad, calc, rec, nota };
   }
   function notaTrimestre(a, n, d) {
     const uds = d.uds.filter(u => u.trimestre === n).map(u => notaUD(a, u, d));
     return { uds, nota: mediaPonderada(uds.map(x => [x.nota, Number(x.u.peso_ud)])) };
   }
 
+  // 📈 ESTATÍSTICAS DO GRUPO: para a memoria do departamento (non se gardan: saen das notas)
+  function estatisticas(curso, grupo, lista, d, porTrim, notaT, finalDe, finais, fal) {
+    const st = vals => { const v = vals.filter(x => x != null); if (!v.length) return null;
+      return { n: v.length, media: v.reduce((s, x) => s + x, 0) / v.length, apr: v.filter(x => x >= 5).length,
+        dist: [v.filter(x => x < 5).length, v.filter(x => x >= 5 && x < 6).length, v.filter(x => x >= 6 && x < 7).length, v.filter(x => x >= 7 && x < 9).length, v.filter(x => x >= 9).length] }; };
+    const pc = (a, b) => b ? fmtNum(a / b * 100, 0) + " %" : "—";
+    const filaSt = (titulo, s2) => `<tr><td>${titulo}</td><td class="num">${s2.n}</td><td class="num">${fmtNum(s2.media)}</td><td class="num">${s2.apr} (${pc(s2.apr, s2.n)})</td>${s2.dist.map(x => `<td class="num">${x}</td>`).join("")}</tr>`;
+    const trims = [1, 2, 3].map(n => ({ n, s: st(lista.map((a, i) => notaT(i, n))) })).filter(x => x.s);
+    const fin = st(lista.map((a, i) => { const f = finais.find(x => x.dni_expediente === a.dni_expediente); return f ? Number(f.nota) : finalDe(i); }));
+    const udsSt = d.uds.map(u => ({ u, s: st(lista.map((a, i) => (porTrim[u.trimestre][i].uds.find(x => x.u.numero_ud === u.numero_ud) || {}).nota)) })).filter(x => x.s);
+    const critSt = [];
+    d.uds.forEach(u => d.crit.filter(c => c.numero_ud === u.numero_ud).forEach(c => {
+      const notas = lista.map((a, i) => { const x = porTrim[u.trimestre][i].uds.find(y => y.u.numero_ud === u.numero_ud); const cc = x && x.criterios.find(z => z.codigo_criterio === c.codigo_criterio); return cc ? cc.nota : null; });
+      const s2 = st(notas); if (s2) critSt.push({ u, c, s: s2, baixo: notas.filter(v => v != null && v < 5).length });
+    }));
+    const dificiles = critSt.slice().sort((x, y) => x.s.media - y.s.media).slice(0, 6);
+    const pasadas = new Set(d.ses.filter(x => x.data_hora.slice(0, 10) <= hoxe()).map(x => x.data_hora));
+    const nAsi = d.asi.filter(x => pasadas.has(x.data_hora)).length, nFal = fal.filter(x => pasadas.has(x.data_hora)).length;
+    const cab = `<thead><tr><th></th><th class="num">Con nota</th><th class="num">Media</th><th class="num">Aprobados</th><th class="num">IN (&lt;5)</th><th class="num">SU (5)</th><th class="num">BE (6)</th><th class="num">NT (7-8)</th><th class="num">SB (9-10)</th></tr></thead>`;
+    return `<p><strong>${esc(grupo)}</strong> · ${esc(curso)} · ${lista.length} alumnos/as · curso ${CURSO_ACADEMICO}. Datos calculados ao ${fmtData(hoxe())}.</p>
+      <h3>Resultados por avaliación</h3>
+      ${trims.length ? `<div class="tabla-envoltorio"><table>${cab}<tbody>${trims.map(t => filaSt(t.n + "º trimestre", t.s)).join("")}${fin ? filaSt("<strong>Final</strong>", fin) : ""}</tbody></table></div>` : "<p>Aínda non hai notas.</p>"}
+      <h3>Asistencia</h3>
+      <p>${pasadas.size} sesións impartidas · ${nAsi} asistencias e ${nFal} faltas (${fal.filter(x => pasadas.has(x.data_hora) && x.tipo_de_falta === "Sen xustificar").length} sen xustificar) · asistencia do ${pc(nAsi, nAsi + nFal)}.</p>
+      <h3>Por unidade didáctica</h3>
+      ${udsSt.length ? `<div class="tabla-envoltorio"><table><thead><tr><th>Trim.</th><th>Unidade didáctica</th><th class="num">Media</th><th class="num">Aprobados</th><th class="num">Por debaixo de 5</th><th class="num">Recuperadas</th></tr></thead><tbody>
+        ${udsSt.map(x => `<tr><td>${x.u.trimestre}º</td><td>UD ${x.u.numero_ud} · ${esc(x.u.titulo)}</td><td class="num">${fmtNum(x.s.media)}</td><td class="num">${pc(x.s.apr, x.s.n)}</td><td class="num">${x.s.n - x.s.apr}</td>
+          <td class="num">${(d.rec || []).filter(r => r.numero_ud === x.u.numero_ud).length}</td></tr>`).join("")}</tbody></table></div>` : "<p>Aínda non hai notas de unidades didácticas.</p>"}
+      <h3>Criterios con máis dificultade</h3>
+      ${dificiles.length ? `<div class="tabla-envoltorio"><table><thead><tr><th>Criterio</th><th>UD</th><th>Instrumento</th><th class="num">Media</th><th class="num">Por debaixo de 5</th></tr></thead><tbody>
+        ${dificiles.map(x => `<tr><td><strong>${esc(x.c.codigo_criterio)}</strong> ${x.c.criterio_avaliacion ? esc(x.c.criterio_avaliacion.descricion) : ""}</td><td>UD ${x.u.numero_ud}</td><td>${ICONA_INSTR[x.c.instrumento]} ${esc(x.c.instrumento)}</td>
+          <td class="num">${fmtNum(x.s.media)}</td><td class="num">${x.baixo} de ${x.s.n}</td></tr>`).join("")}</tbody></table></div>
+        <p class="suave">Os criterios coa media máis baixa son os primeiros que convén reforzar na programación do próximo trimestre ou curso.</p>` : "<p>Aínda non hai notas por criterio.</p>"}`;
+  }
+
   async function pantallaNotas() {
-    pantalla("📊 Notas", `<div id="no-corpo" class="suave">Cargando…</div>`);
+    pantalla("📊 Notas", `<div id="no-corpo" class="suave">Cargando…</div>`, "notas");
     const corpo = $("#no-corpo");
     try {
       const gs = await grupos();
@@ -1249,14 +1896,15 @@
             <div><label>Grupo</label><select id="no-grupo">${opcions(gs)}</select></div>
             <div><label>Que queres ver</label><select id="no-trim">
               ${[1, 2, 3].map(n => `<option value="${n}" ${n === actual ? "selected" : ""}>${n}º trimestre</option>`).join("")}
-              <option value="final">Nota final (os 3 trimestres)</option></select></div>
+              <option value="final">Nota final (os 3 trimestres)</option>
+              <option value="estat">📈 Estatísticas do grupo (memoria)</option></select></div>
           </div>
           <div class="accions"><button class="primario" id="no-calc">Calcular notas</button></div>
           <p class="suave" style="margin-bottom:0">Camiño da nota: 👀 diaria, 🏃 probas físicas e 📝 escritas → criterios de avaliación → unidade didáctica → trimestre → nota final.</p>
         </div>
         <div id="no-res"></div>`;
-      $("#no-calc").addEventListener("click", calcular);
-      async function calcular() {
+      $("#no-calc").addEventListener("click", () => calcular());
+      async function calcular(reabrir) {
         const grupo = $("#no-grupo").value, vista = $("#no-trim").value, res = $("#no-res");
         res.innerHTML = `<div class="caixa suave">Calculando…</div>`;
         try {
@@ -1265,17 +1913,21 @@
           const lista = await alumnosDoGrupo(grupo);
           const dnis = lista.map(a => a.dni_expediente), C = CENTRO();
           const doCurso = t => db.from(t).select("*").eq("curso_academico", CURSO_ACADEMICO).eq("codigo_centro", C).eq("curso", curso);
-          const [uds, crit, per, adap, probas, baremo, rea, ses, asi, con, pechadas, finais] = await Promise.all([
-            udsDoCurso(curso), q(doCurso("avaliase_con")), q(doCurso("pertencen_a")), q(doCurso("adaptacion").in("dni_expediente", dnis)),
+          const [uds, crit, per, adap, probas, baremo, rea, ses, asi, con, pechadas, finais, rec, fal] = await Promise.all([
+            udsDoCurso(curso),
+            q(db.from("avaliase_con").select("*, criterio_avaliacion(descricion, obxectivo)").eq("curso_academico", CURSO_ACADEMICO).eq("codigo_centro", C).eq("curso", curso)),
+            q(doCurso("pertencen_a")), q(doCurso("adaptacion").in("dni_expediente", dnis)),
             q(db.from("probas").select("*, tipo_de_resultado(*)")), todas(() => db.from("baremo").select("*")),
             todas(() => db.from("realizan").select("*").in("dni_expediente", dnis)),
             todas(() => db.from("clases_diarias").select("data_hora, numero_ud").eq("grupo", grupo).eq("codigo_centro", C)),
             todas(() => db.from("asisten_a").select("*").eq("grupo", grupo).eq("codigo_centro", C)),
             q(doCurso("conten")),
             q(db.from("nota_trimestre").select("*").eq("curso_academico", CURSO_ACADEMICO).in("dni_expediente", dnis)),
-            q(doCurso("nota_final").in("dni_expediente", dnis))
+            q(doCurso("nota_final").in("dni_expediente", dnis)),
+            q(doCurso("recuperan").in("dni_expediente", dnis)),
+            todas(() => db.from("faltan_a").select("*").eq("grupo", grupo).eq("codigo_centro", C))
           ]);
-          const d = { tri, uds, crit, per, adap, probas, baremo, rea, ses, asi };
+          const d = { tri, uds, crit, per, adap, probas, baremo, rea, ses, asi, rec };
           const porTrim = {}; for (const n of [1, 2, 3]) porTrim[n] = lista.map(a => notaTrimestre(a, n, d));
           const pechada = (a, n) => pechadas.find(x => x.dni_expediente === a.dni_expediente && x.numero === n);
           const notaT = (i, n) => { const p = pechada(lista[i], n); return p ? Number(p.nota) : porTrim[n][i].nota; };
@@ -1284,6 +1936,12 @@
           const pesosTxt = [1, 2, 3].map(n => `${n}º: ${pesoT(n) ? fmtNum(pesoT(n)) : "sen peso"}`).join(" · ");
           const candado = p => p ? ` <span title="Pechada o ${fmtData(p.data_peche)}">🔒</span>` : "";
 
+          if (vista === "estat") {
+            const html = estatisticas(curso, grupo, lista, d, porTrim, notaT, finalDe, finais, fal);
+            res.innerHTML = `<div class="caixa">${html}<div class="accions"><button class="primario" id="no-imp-est">🖨️ Imprimir ou gardar en PDF (memoria)</button></div></div>`;
+            $("#no-imp-est").addEventListener("click", () => imprimir(`Estatísticas de Educación Física · ${grupo}`, html));
+            return;
+          }
           if (vista === "final") {
             res.innerHTML = `<div class="caixa">
               <p class="suave">${esc(curso)} · Nota final: media dos trimestres co peso de cada un (CONTÉN → ${pesosTxt}). 🔒 = nota pechada e gardada. Mentres falte algún trimestre, a final é provisional.</p>
@@ -1304,11 +1962,13 @@
               <thead><tr><th>Apelidos, Nome</th>${udsT.map(u => `<th class="num" title="${esc(u.titulo)} · peso ${fmtNum(u.peso_ud)} %">UD ${u.numero_ud}<br><span style="font-weight:400">${esc(u.titulo.length > 14 ? u.titulo.slice(0, 13) + "…" : u.titulo)}</span></th>`).join("")}
                 <th class="num">Trimestre</th><th class="num">Final*</th></tr></thead>
               <tbody>${filas.map((f, i) => { const p = pechada(lista[i], numero); return `<tr class="clicable" data-i="${i}"><td>${esc(nomeLista(lista[i]))}${f.uds.some(x => x.adaptado) ? ' <span title="Ten adaptación nalgunha UD">♿</span>' : ""}</td>
-                ${f.uds.map(x => `<td class="num">${notaHTML(x.nota)}</td>`).join("")}
+                ${f.uds.map(x => `<td class="num">${notaHTML(x.nota)}${x.rec ? ' <span title="Recuperada">🔁</span>' : x.calc != null && x.calc < 5 ? ' <span title="Pendente de recuperar">⚠</span>' : ""}</td>`).join("")}
                 <td class="num">${p ? notaHTML(Number(p.nota)) + candado(p) + (f.nota != null && Math.abs(f.nota - Number(p.nota)) > 0.005 ? `<br><span class="suave" style="font-size:.75rem">agora ${fmtNum(f.nota)}</span>` : "") : notaHTML(f.nota)}</td>
                 <td class="num">${notaHTML(finalDe(i))}</td></tr>`; }).join("")}</tbody>
             </table></div>
-            <p class="suave">* Nota final provisional: media dos trimestres que xa teñen nota (${pesosTxt}).</p>
+            <p class="suave">* Nota final provisional: media dos trimestres que xa teñen nota (${pesosTxt}). ⚠ = UD por debaixo de 5 sen recuperar · 🔁 = recuperada.</p>
+            ${(() => { const pend = filas.flatMap((f, i) => f.uds.filter(x => !x.rec && x.calc != null && x.calc < 5).map(x => ({ i, x })));
+              return pend.length ? `<div class="aviso info"><strong>🔁 Pendentes de recuperar (${pend.length})</strong>: ${pend.map(({ i, x }) => `<a href="#" data-ver="${i}">${esc(nomeLista(lista[i]))}</a> (UD ${x.u.numero_ud})`).join(" · ")}. Toca un nome para rexistrar a recuperación.</div>` : ""; })()}
             <div class="caixa" style="background:var(--fondo);margin-bottom:0">
               <strong>🔒 Pechar o ${numero}º trimestre</strong>
               <p class="suave" style="margin:6px 0">Ao pechar, a app garda a nota do trimestre de cada alumno/a (a que subirías a XADE)${numero === 3 ? " e tamén a nota final do curso" : ""}. Despois xa non cambia aínda que corrixas algún dato; se queres actualizala, volve pechar.</p>
@@ -1337,19 +1997,153 @@
               setTimeout(calcular, 1200);
             } catch (e) { $("#no-pechar-msx").innerHTML = aviso("erro", "Non se pechou: " + e.message); }
           });
-          res.querySelectorAll("tr[data-i]").forEach(tr => tr.addEventListener("click", () => {
-            const i = Number(tr.dataset.i), f = filas[i];
-            $("#no-detalle").innerHTML = `<div class="caixa"><h3 style="margin-top:0">${esc(nomeLista(lista[i]))} · ${numero}º trimestre: ${notaHTML(f.nota)}</h3>
-              ${f.uds.map(x => `<div style="border-top:1px solid var(--borde);padding-top:10px;margin-top:10px">
-                <strong>UD ${x.u.numero_ud} · ${esc(x.u.titulo)}</strong> <span class="suave">(peso ${fmtNum(x.u.peso_ud)} %)</span> → ${notaHTML(x.nota)} ${x.adaptado ? '<span class="etiqueta">♿ con adaptación</span>' : ""}
+          const abrirDetalle = i => {
+            const f = filas[i], al = lista[i];
+            $("#no-detalle").innerHTML = `<div class="caixa"><h3 style="margin-top:0">${esc(nomeLista(al))} · ${numero}º trimestre: ${notaHTML(f.nota)}</h3>
+              <div class="accions" style="margin-top:0"><button id="no-informe">🖨️ Informe para titorías (PDF)</button></div>
+              ${f.uds.map(x => { const fallan = x.criterios.filter(c => c.nota != null && c.nota < 5), recuperar = x.rec || (x.calc != null && x.calc < 5);
+                return `<div style="border-top:1px solid var(--borde);padding-top:10px;margin-top:10px">
+                <strong>UD ${x.u.numero_ud} · ${esc(x.u.titulo)}</strong> <span class="suave">(peso ${fmtNum(x.u.peso_ud)} %)</span> → ${notaHTML(x.nota)}
+                ${x.rec ? '<span class="etiqueta">🔁 recuperada</span>' : ""} ${x.adaptado ? '<span class="etiqueta">♿ con adaptación</span>' : ""}
                 <div class="tabla-envoltorio"><table><thead><tr><th>Criterio</th><th>Instrumento</th><th class="num">Peso</th><th class="num">Nota</th></tr></thead>
                 <tbody>${x.criterios.map(c => `<tr><td>${esc(c.codigo_criterio)}</td><td>${ICONA_INSTR[c.instrumento]} ${esc(c.instrumento)}</td><td class="num">${fmtNum(c.pesoEf, 1)} %</td><td class="num">${notaHTML(c.nota)}</td></tr>`).join("") || '<tr><td colspan="4" class="suave">Esta UD aínda non ten criterios.</td></tr>'}</tbody></table></div>
                 <p class="suave" style="font-size:.85rem;margin:6px 0 0">👀 Diaria: ${x.diaria == null ? "sen sesións avaliadas" : fmtNum(x.diaria)}${x.probas.length ? " · " + x.probas.map(p => `${esc(p.proba.nome_proba)}: ${p.marca == null ? "sen facer" : fmtNum(p.marca) + " " + esc(p.proba.tipo_de_resultado.unidade) + " → " + fmtNum(p.nota)}`).join(" · ") : ""}</p>
-              </div>`).join("") || '<p class="suave">Sen unidades didácticas neste trimestre.</p>'}</div>`;
+                ${!recuperar ? "" : x.rec
+                  ? `<div class="aviso ok">🔁 <strong>Recuperación</strong> do ${fmtData(x.rec.data)}: ${esc(x.rec.actividade)} → <strong>${fmtNum(x.rec.nota)}</strong>${x.calc != null ? ` (antes ${fmtNum(x.calc)})` : ""}
+                      <a href="#" data-borrar-rec="${x.u.numero_ud}" title="Borrar a recuperación" style="float:right">✕</a></div>`
+                  : `<div class="aviso info">🔁 <strong>Non acada o 5 nesta UD.</strong> ${fallan.length ? "Criterios por debaixo de 5: " + fallan.map(c => `<strong>${esc(c.codigo_criterio)}</strong> (${fmtNum(c.nota)}${c.criterio_avaliacion ? ": " + esc(c.criterio_avaliacion.descricion) : ""})`).join("; ") + "." : ""}
+                      <form class="f-rec" data-ud="${x.u.numero_ud}"><div class="fila">
+                        <div style="flex:3 1 220px"><label>Actividade de recuperación</label><input name="actividade" required placeholder="p. ex. Circuíto técnico e ficha sobre o regulamento"></div>
+                        <div><label>Data</label><input name="data" type="date" required value="${hoxe()}"></div>
+                        <div style="flex:0 1 90px"><label>Nota</label><input name="nota" inputmode="decimal" required></div>
+                        <div style="flex:0 0 auto"><button type="submit">Gardar</button></div>
+                      </div><div class="msx"></div></form></div>`}
+              </div>`; }).join("") || '<p class="suave">Sen unidades didácticas neste trimestre.</p>'}</div>`;
+            $("#no-informe").addEventListener("click", () => imprimirInforme(i).catch(e => alert("Non se puido facer o informe: " + e.message)));
+            $("#no-detalle").querySelectorAll(".f-rec").forEach(fm => fm.addEventListener("submit", async ev => {
+              ev.preventDefault(); const fd = Object.fromEntries(new FormData(fm)), nota = aNumero(fd.nota);
+              try {
+                if (isNaN(nota) || nota < 0 || nota > 10) throw new Error("a nota ten que estar entre 0 e 10");
+                await q(db.from("recuperan").upsert({ ...claveUD(curso, fm.dataset.ud), dni_expediente: al.dni_expediente, data: fd.data, actividade: fd.actividade.trim(), nota }));
+                calcular(i);
+              } catch (e) { fm.querySelector(".msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
+            }));
+            $("#no-detalle").querySelectorAll("[data-borrar-rec]").forEach(l => l.addEventListener("click", async ev => {
+              ev.preventDefault();
+              if (!seguro(l, "Borrar? ✕")) return;
+              const k = claveUD(curso, l.dataset.borrarRec);
+              await q(db.from("recuperan").delete().eq("dni_expediente", al.dni_expediente).eq("curso_academico", k.curso_academico).eq("codigo_centro", k.codigo_centro).eq("curso", curso).eq("numero_ud", k.numero_ud));
+              calcular(i);
+            }));
             $("#no-detalle").scrollIntoView({ behavior: "smooth" });
-          }));
+          };
+          // 🖨️ INFORME DO ALUMNO/A para titorías e familias
+          async function imprimirInforme(i) {
+            const al = lista[i], dni = al.dni_expediente;
+            const inc = await q(db.from("implican").select("incidencia(*)").eq("dni_expediente", dni));
+            const sesPasadas = ses.filter(x => x.data_hora.slice(0, 10) <= hoxe());
+            const asis = asi.filter(x => x.dni_expediente === dni), fals = fal.filter(x => x.dni_expediente === dni);
+            const items = ITEMS.map(([k, nome, n]) => ({ nome, v: asis.length ? asis.reduce((sm, x) => sm + x[k], 0) / (asis.length * (n === 2 ? 1 : 2)) * 100 : null }));
+            const fortes = items.filter(x => x.v != null && x.v >= 85).map(x => x.nome), mellorar = items.filter(x => x.v != null && x.v < 65).map(x => x.nome);
+            const marcas = rea.filter(x => x.dni_expediente === dni).sort((x, y) => x.data.localeCompare(y.data) || x.nome_proba.localeCompare(y.nome_proba) || x.n_intento - y.n_intento)
+              .map(r => { const pr = probas.find(p => p.nome_proba === r.nome_proba); return { r, pr, nota: pr ? notaDaProba(Number(r.marca), pr, baremo, al, r.data) : null }; });
+            const fin = finais.find(x => x.dni_expediente === dni);
+            const udsAl = [1, 2, 3].flatMap(n => porTrim[n][i].uds.filter(x => x.nota != null).map(x => ({ n, x })));
+            const html = `
+              <table><tbody><tr><th>Alumno/a</th><td>${esc(nomeLista(al))}</td><th>Grupo</th><td>${esc(grupo)}</td></tr>
+                <tr><th>DNI / Nº expediente</th><td>${esc(dni)}</td><th>Curso</th><td>${esc(curso)} · ${CURSO_ACADEMICO}</td></tr></tbody></table>
+              <h2>1. Cualificacións</h2>
+              <table><thead><tr><th>Avaliación</th><th class="num">Nota</th><th>Estado</th></tr></thead><tbody>
+                ${[1, 2, 3].map(n => { const pc = pechada(al, n), v = notaT(i, n); return `<tr><td>${n}º trimestre</td><td class="num">${fmtNum(v)}</td><td>${v == null ? "Sen nota" : pc ? "Pechada o " + fmtData(pc.data_peche) : "Provisional"}</td></tr>`; }).join("")}
+                <tr><th>Nota final</th><th class="num">${fmtNum(fin ? Number(fin.nota) : finalDe(i))}</th><th>${fin ? "Pechada o " + fmtData(fin.data_peche) : "Provisional"}</th></tr></tbody></table>
+              <h2>2. Unidades didácticas</h2>
+              ${udsAl.length ? `<table><thead><tr><th>Trim.</th><th>Unidade didáctica</th><th class="num">Nota</th><th>Criterios por debaixo de 5</th><th>Recuperación</th></tr></thead><tbody>
+                ${udsAl.map(({ n, x }) => `<tr><td>${n}º</td><td>UD ${x.u.numero_ud} · ${esc(x.u.titulo)}${x.adaptado ? " (con adaptación)" : ""}</td><td class="num">${fmtNum(x.nota)}</td>
+                  <td>${x.criterios.filter(c => c.nota != null && c.nota < 5).map(c => esc(c.codigo_criterio)).join(", ") || "—"}</td>
+                  <td>${x.rec ? `${fmtData(x.rec.data)}: ${esc(x.rec.actividade)} (${fmtNum(x.rec.nota)})` : x.calc != null && x.calc < 5 ? "Pendente" : "—"}</td></tr>`).join("")}</tbody></table>` : "<p>Aínda non hai notas de unidades didácticas.</p>"}
+              <h2>3. Asistencia e actitude</h2>
+              <p>Sesións do grupo ata hoxe: <strong>${sesPasadas.length}</strong> · Asistencias: <strong>${asis.length}</strong>
+                (${asis.filter(x => x.practica === "Lesionado/a").length} lesionado/a, ${asis.filter(x => x.practica === "Exento/a").length} exento/a) ·
+                Faltas: <strong>${fals.length}</strong> (${fals.filter(x => x.tipo_de_falta === "Xustificada").length} xustificadas, ${fals.filter(x => x.tipo_de_falta === "Sen xustificar").length} sen xustificar)</p>
+              <table><thead><tr>${items.map(x => `<th class="num">${esc(x.nome)}</th>`).join("")}</tr></thead><tbody><tr>${items.map(x => `<td class="num">${x.v == null ? "—" : fmtNum(x.v, 0) + " %"}</td>`).join("")}</tr></tbody></table>
+              <p><strong>Puntos fortes:</strong> ${fortes.length ? fortes.join(", ") : "—"}. <strong>Aspectos para mellorar:</strong> ${mellorar.length ? mellorar.join(", ") : "ningún destacable"}.</p>
+              <h2>4. Probas físicas, prácticas e escritas</h2>
+              ${marcas.length ? `<table><thead><tr><th>Data</th><th>Proba</th><th class="num">Intento</th><th class="num">Marca</th><th class="num">Nota</th></tr></thead><tbody>
+                ${marcas.map(({ r, pr, nota }) => `<tr><td>${fmtData(r.data)}</td><td>${esc(r.nome_proba)}</td><td class="num">${r.n_intento}</td><td class="num">${fmtNum(r.marca)} ${pr ? esc(pr.tipo_de_resultado.unidade) : ""}</td><td class="num">${fmtNum(nota)}</td></tr>`).join("")}</tbody></table>` : "<p>Aínda non ten probas rexistradas.</p>"}
+              <h2>5. Incidencias</h2>
+              ${inc.length ? `<ul>${inc.map(x => x.incidencia).sort((x, y) => x.data_hora.localeCompare(y.data_hora)).map(x => `<li>${fmtData(x.data_hora)} · <strong>${esc(x.tipo)}</strong>: ${esc(x.descricion)}</li>`).join("")}</ul>` : "<p>Ningunha.</p>"}
+              <h2>6. Observacións</h2>
+              ${'<div class="liñas"></div>'.repeat(5)}`;
+            imprimir(`Informe de Educación Física · ${nomeLista(al)}`, html);
+          }
+          res.querySelectorAll("tr[data-i]").forEach(tr => tr.addEventListener("click", () => abrirDetalle(Number(tr.dataset.i))));
+          res.querySelectorAll("[data-ver]").forEach(l => l.addEventListener("click", ev => { ev.preventDefault(); abrirDetalle(Number(l.dataset.ver)); }));
+          if (reabrir != null && filas[reabrir]) abrirDetalle(reabrir);
         } catch (e) { erroEn(res, e); }
       }
+    } catch (e) { erroEn(corpo, e); }
+  }
+
+  // =====================================================================
+  // ⏳ PENDENTES: que me falta por avaliar neste trimestre
+  // Sesións que xa pasaron sen pasar lista e alumnado sen marca nunha proba que o seu grupo xa fixo.
+  // =====================================================================
+  async function pantallaPendentes() {
+    pantalla("⏳ Pendentes de avaliar", `<div id="pe-corpo" class="suave">Cargando…</div>`, "pendentes");
+    const corpo = $("#pe-corpo");
+    try {
+      const gs = await grupos();
+      corpo.className = "";
+      if (!gs.length) return semGrupos(corpo);
+      const tri = await q(db.from("trimestre").select("*").eq("curso_academico", CURSO_ACADEMICO).lte("data_inicio", hoxe()).order("numero", { ascending: false }).limit(1));
+      if (!tri.length) { corpo.innerHTML = aviso("info", "Aínda non comezou ningún trimestre (Curso e calendario)."); return; }
+      const t = tri[0], C = CENTRO(), desde = t.data_inicio + "T00:00:00";
+      const ata = (agoraLocal() < t.data_fin + "T23:59" ? agoraLocal() : t.data_fin + "T23:59") + ":00";
+      const PREFIXO = "Avaliación: ";
+      const [meus, ses, asi, fal, probas] = await Promise.all([
+        q(db.from("rexistra").select("grupo, alumnos(*)").eq("curso_academico", CURSO_ACADEMICO).eq("dni_profe", profeActual.dni)),
+        todas(() => db.from("clases_diarias").select("data_hora, grupo, obxectivo").eq("codigo_centro", C).in("grupo", gs).gte("data_hora", desde).lte("data_hora", ata).order("data_hora")),
+        todas(() => db.from("asisten_a").select("dni_expediente, data_hora, grupo, practica").eq("codigo_centro", C).in("grupo", gs).gte("data_hora", desde).lte("data_hora", ata)),
+        todas(() => db.from("faltan_a").select("dni_expediente, data_hora, grupo, tipo_de_falta").eq("codigo_centro", C).in("grupo", gs).gte("data_hora", desde).lte("data_hora", ata)),
+        q(db.from("probas").select("nome_proba"))
+      ]);
+      const dnis = meus.map(r => r.alumnos.dni_expediente);
+      const rea = dnis.length ? await todas(() => db.from("realizan").select("dni_expediente, nome_proba, data").in("dni_expediente", dnis).gte("data", t.data_inicio).lte("data", ata.slice(0, 10))) : [];
+      const clave = (g, dh) => g + "|" + dh;
+      const avaliadas = new Set([...asi, ...fal].map(x => clave(x.grupo, x.data_hora)));
+      let total = 0;
+      const bloques = gs.map(g => {
+        const alumnado = meus.filter(r => r.grupo === g).map(r => r.alumnos).sort(porApelidos);
+        const dnisG = new Set(alumnado.map(a => a.dni_expediente));
+        const sen = ses.filter(x => x.grupo === g && !avaliadas.has(clave(g, x.data_hora)));
+        // Probas que o grupo xa fixo: unha sesión de avaliación pasada ou alguén do grupo con marca
+        const deAval = ses.filter(x => x.grupo === g && x.obxectivo.startsWith(PREFIXO)).map(x => ({ proba: x.obxectivo.slice(PREFIXO.length), data_hora: x.data_hora }));
+        const nomes = [...new Set([...deAval.map(x => x.proba), ...rea.filter(r => dnisG.has(r.dni_expediente)).map(r => r.nome_proba)])]
+          .filter(n => probas.some(p => p.nome_proba === n)).sort((a, b) => a.localeCompare(b, "gl"));
+        const probasPend = nomes.map(n => {
+          const sesions = deAval.filter(x => x.proba === n);
+          const conMarca = new Set(rea.filter(r => r.nome_proba === n).map(r => r.dni_expediente));
+          const falta = alumnado.filter(a => !conMarca.has(a.dni_expediente)).map(a => {
+            const motivos = sesions.map(sx => { const f = fal.find(x => x.dni_expediente === a.dni_expediente && x.grupo === g && x.data_hora === sx.data_hora);
+              const as = asi.find(x => x.dni_expediente === a.dni_expediente && x.grupo === g && x.data_hora === sx.data_hora);
+              return f ? `faltou o ${fmtData(sx.data_hora)} (${f.tipo_de_falta.toLowerCase()})` : as && as.practica !== "Normal" ? `${as.practica.toLowerCase()} o ${fmtData(sx.data_hora)}` : ""; }).filter(Boolean);
+            return { a, motivo: motivos.join(", ") };
+          });
+          return { n, falta };
+        }).filter(x => x.falta.length && x.falta.length < alumnado.length);
+        total += sen.length + probasPend.reduce((s2, x) => s2 + x.falta.length, 0);
+        if (!sen.length && !probasPend.length) return "";
+        return `<div class="caixa"><h3 style="margin-top:0">${esc(g)}</h3>
+          ${sen.length ? `<p><strong>📋 Sesións sen pasar lista (${sen.length})</strong></p>
+            <p>${sen.map(x => `<button class="pequeno" data-clase="${esc(g)}|${x.data_hora}" style="margin:0 6px 6px 0">${diaSemana(x.data_hora)} ${fmtDataHora(x.data_hora)} · ${esc(x.obxectivo.length > 34 ? x.obxectivo.slice(0, 33) + "…" : x.obxectivo)}</button>`).join("")}</p>` : ""}
+          ${probasPend.map(x => `<p style="margin-bottom:4px"><strong>⏱️ ${esc(x.n)}</strong> · faltan ${x.falta.length} <button class="pequeno" data-proba="${esc(g)}|${esc(x.n)}">Rexistrar marcas</button></p>
+            <ul style="margin-top:0">${x.falta.map(f => `<li>${esc(nomeLista(f.a))}${f.motivo ? ` <span class="suave">· ${esc(f.motivo)}</span>` : ""}</li>`).join("")}</ul>`).join("")}
+        </div>`;
+      }).join("");
+      corpo.innerHTML = `<p class="suave">${t.numero}º trimestre, do ${fmtData(t.data_inicio)} ata hoxe.</p>` +
+        (total ? `${aviso("info", `Tes ${total} cousas pendentes de avaliar.`)}${bloques}` : aviso("ok", "✅ Todo ao día: todas as sesións teñen a lista pasada e todo o alumnado ten as súas probas."));
+      corpo.querySelectorAll("[data-clase]").forEach(b => b.addEventListener("click", () => { const [grupo, data_hora] = b.dataset.clase.split("|"); destino = { tipo: "clase", grupo, data_hora }; location.hash = "#clase"; }));
+      corpo.querySelectorAll("[data-proba]").forEach(b => b.addEventListener("click", () => { const [grupo, proba] = b.dataset.proba.split("|"); destino = { tipo: "proba", grupo, proba }; location.hash = "#probas-dia"; }));
     } catch (e) { erroEn(corpo, e); }
   }
 
@@ -1357,12 +2151,15 @@
   // NAVEGACIÓN E SESIÓN
   // =====================================================================
   const RUTAS = { menu: pantallaMenu, alumnado: () => pantallaAlumnado(), probas: pantallaProbas, curso: pantallaCurso, clase: pantallaClase,
-                  "probas-dia": pantallaProbasDia, notas: pantallaNotas, programacion: () => pantallaProgramacion() };
+                  "probas-dia": pantallaProbasDia, notas: pantallaNotas, programacion: () => pantallaProgramacion(),
+                  pendentes: pantallaPendentes, perfil: pantallaMeuPerfil };
   let sesion = null;
   function navegar() {
-    if (!sesion) return pantallaLogin();
-    if (!profeActual) return pantallaPerfil();
     const id = location.hash.slice(1) || "menu";
+    if (id === "privacidade") return pantallaPrivacidade();   // vese tamén sen sesión
+    if (!sesion) return pantallaLogin();
+    if (recuperando) return pantallaNovoContrasinal();
+    if (!profeActual) return pantallaPerfil();
     (RUTAS[id] || pantallaMenu)();
   }
   window.addEventListener("hashchange", navegar);
@@ -1377,7 +2174,7 @@
   async function cambiarSesion(s) {
     const tiña = !!sesion;
     sesion = s;
-    $("#sair").hidden = !s;
+    $("#sair").hidden = !s; $("#perfil").hidden = !s;
     if (s && !profeActual) {
       try { profeActual = await cargarProfe(s.user.email); $("#estado").innerHTML = '<span class="ok">● Conectada a Supabase</span>'; }
       catch (e) { $("#estado").innerHTML = '<span class="erro">● Erro de Supabase</span>'; }
@@ -1386,7 +2183,12 @@
     if (primeiraVez || tiña !== !!s) { primeiraVez = false; navegar(); }
   }
   // Non se chama a Supabase dentro do aviso de sesión directamente (recomendación de supabase-js).
-  db.auth.onAuthStateChange((_ev, s) => setTimeout(() => cambiarSesion(s), 0));
+  // PASSWORD_RECOVERY: chegouse desde a ligazón do correo de "Esquecín o contrasinal"
+  db.auth.onAuthStateChange((ev, s) => setTimeout(async () => {
+    if (ev === "PASSWORD_RECOVERY") recuperando = true;
+    await cambiarSesion(s);
+    if (ev === "PASSWORD_RECOVERY") navegar();
+  }, 0));
   </script>
 </body>
 </html>
