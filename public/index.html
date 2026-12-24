@@ -126,8 +126,63 @@
     @media (prefers-color-scheme: dark) { .niveis button.activo { color: #0d1a20; } }
     .texto-legal h3 { margin-top: 16px; } .texto-legal p, .texto-legal li { line-height: 1.45; }
     .pe a { color: var(--suave); }
-    .caixa.agora { border-left: 6px solid var(--acento); }
-    .caixa.agora.en-curso { border-left-color: #1f9d55; }
+    /* ===== INICIO ===== */
+    .cabeceira .marca { display: flex; gap: 10px; align-items: center; }
+    .cabeceira .marca img { width: 40px; height: 40px; border-radius: 11px; flex-shrink: 0; }
+    .ini-saudo { margin: 0 0 16px; }
+    .ini-saudo .data { text-transform: uppercase; letter-spacing: .07em; font-size: .76rem; color: var(--suave); font-weight: 700; }
+    .ini-saudo h2 { font-size: 1.75rem; margin: 4px 0 0; letter-spacing: -.02em; }
+    .ini-saudo p { margin: 2px 0 0; color: var(--suave); }
+    .ini-clase { position: relative; overflow: hidden; border-radius: 22px; padding: 18px 18px 16px; margin-bottom: 12px; color: #fff;
+      background: linear-gradient(135deg, #1f6f8b 0%, #1d8a83 55%, #2c9f6a 100%); box-shadow: 0 10px 26px rgba(31, 111, 139, .28); }
+    .ini-clase.outro { background: linear-gradient(135deg, #34495a 0%, #1f6f8b 100%); box-shadow: 0 10px 26px rgba(31, 60, 80, .25); }
+    .ini-clase::before, .ini-clase::after { content: ""; position: absolute; border-radius: 50%; border: 16px solid rgba(255, 255, 255, .07); pointer-events: none; }
+    .ini-clase::before { width: 190px; height: 190px; right: -60px; top: -70px; }
+    .ini-clase::after { width: 110px; height: 110px; right: 40px; bottom: -70px; }
+    .ini-clase .estado { display: inline-flex; align-items: center; gap: 7px; font-size: .74rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: .07em; background: rgba(255, 255, 255, .18); padding: 5px 11px; border-radius: 99px; }
+    .ini-clase .punto { width: 8px; height: 8px; border-radius: 50%; background: #b9f6ca; animation: latexo 1.8s infinite; }
+    @keyframes latexo { 0% { box-shadow: 0 0 0 0 rgba(185, 246, 202, .8); } 70%, 100% { box-shadow: 0 0 0 9px rgba(185, 246, 202, 0); } }
+    .ini-clase .hora { font-size: 2.5rem; font-weight: 800; line-height: 1; margin: 14px 0 4px; letter-spacing: -.03em; }
+    .ini-clase .grupo { font-size: 1.3rem; font-weight: 700; }
+    .ini-clase .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+    .ini-clase .chips span { background: rgba(255, 255, 255, .17); padding: 5px 11px; border-radius: 99px; font-size: .85rem; }
+    .ini-clase .chips span.proba { background: #ffe08a; color: #5c3d00; font-weight: 700; }
+    .ini-clase .obx { font-size: .92rem; opacity: .92; margin: 8px 0 0; }
+    .ini-progreso { height: 7px; background: rgba(255, 255, 255, .22); border-radius: 99px; overflow: hidden; margin: 14px 0 5px; }
+    .ini-progreso i { display: block; height: 100%; background: #fff; border-radius: 99px; }
+    .ini-clase .prog-txt { font-size: .8rem; opacity: .88; }
+    .ini-clase button.ir { position: relative; z-index: 1; width: 100%; margin-top: 16px; background: #fff; color: #155e75; border: 0;
+      font-weight: 800; font-size: 1.05rem; padding: 14px; border-radius: 15px; box-shadow: 0 4px 12px rgba(0, 0, 0, .12); }
+    .ini-clase button.ir:active { transform: scale(.98); }
+    .ini-dia { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; margin: 0 0 6px; scrollbar-width: none; }
+    .ini-dia::-webkit-scrollbar { display: none; }
+    .ini-dia a { flex: 0 0 auto; text-decoration: none; color: var(--texto); background: var(--tarxeta); border: 1px solid var(--borde);
+      border-radius: 14px; padding: 8px 12px; font-size: .82rem; text-align: center; min-width: 88px; }
+    .ini-dia a strong { display: block; font-size: 1rem; }
+    .ini-dia a.feita { color: var(--suave); }
+    .ini-dia a.feita strong::after { content: " ✓"; color: var(--ok); }
+    .ini-dia a.actual { border-color: var(--ok); box-shadow: 0 0 0 3px var(--ok-suave); }
+    .ini-datos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 0 4px; }
+    .ini-datos a { background: var(--tarxeta); border: 1px solid var(--borde); border-radius: 16px; padding: 12px 12px 10px; text-decoration: none; color: var(--texto); }
+    .ini-datos b { display: block; font-size: 1.7rem; font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
+    .ini-datos span { font-size: .78rem; color: var(--suave); }
+    .ini-datos a.alerta b { color: var(--erro); } .ini-datos a.ben b { color: var(--ok); }
+    .seccion-titulo { font-size: .76rem; text-transform: uppercase; letter-spacing: .07em; color: var(--suave); font-weight: 800; margin: 20px 2px 10px; }
+    .menu .boton-menu { position: relative; transition: transform .12s, box-shadow .12s, border-color .12s; }
+    .menu .boton-menu:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 0, 0, .08); }
+    .menu .boton-menu.principal { background: var(--tarxeta); border-color: var(--borde); }
+    .menu .boton-menu .icona { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; font-size: 1.5rem; background: var(--c, var(--acento-suave)); margin-bottom: 4px; }
+    .menu .boton-menu::after { content: "›"; position: absolute; right: 16px; top: 14px; font-size: 1.5rem; color: var(--suave); }
+    .menu .boton-menu strong { font-size: 1.05rem; }
+    @media (prefers-color-scheme: dark) { .menu .boton-menu .icona { background: rgba(255, 255, 255, .08); } }
+    .chips-aviso { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chips-aviso span { background: var(--erro-suave); color: var(--erro); padding: 3px 9px; border-radius: 99px; font-size: .8rem; font-weight: 600; }
+    .avisos-caixa summary { cursor: pointer; list-style: none; }
+    .avisos-caixa summary::-webkit-details-marker { display: none; }
+    .avisos-caixa summary .abrir { float: right; color: var(--acento); font-size: .85rem; font-weight: 600; }
+    .avisos-caixa[open] summary .abrir { visibility: hidden; }
+    .configuracion { border-radius: 16px; }
     .configuracion summary { cursor: pointer; }
     .configuracion .ligazons { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 16px; margin-top: 10px; }
     .configuracion .ligazons a { text-decoration: none; padding: 6px 0; }
@@ -158,9 +213,9 @@
 <body>
   <main>
     <div class="cabeceira">
-      <div>
-        <h1>Avaliación diaria de Educación Física</h1>
-        <p id="subtitulo">Que imos facer hoxe?</p>
+      <div class="marca">
+        <img src="iconas/icona-192.png" alt="">
+        <div><h1>Avaliación EF</h1><p id="subtitulo">Que imos facer hoxe?</p></div>
       </div>
       <div class="botons"><a id="perfil" class="btn pequeno" href="#perfil" hidden style="text-decoration:none">⚙️ Perfil</a><button id="sair" class="pequeno" hidden>Saír</button></div>
     </div>
@@ -168,7 +223,7 @@
     <div id="contido"></div>
 
     <div class="pe">
-      <span>Grupo 30 · Versión 13 · <a href="#privacidade">Protección de datos</a></span>
+      <span>Grupo 30 · Versión 14 · <a href="#privacidade">Protección de datos</a></span>
       <span id="estado">Comprobando a conexión cos datos…</span>
     </div>
   </main>
@@ -553,16 +608,34 @@
   // =====================================================================
   // INICIO: a clase que toca (un toque para pasar lista) e catro botóns
   // =====================================================================
+  const MESES = ["xaneiro", "febreiro", "marzo", "abril", "maio", "xuño", "xullo", "agosto", "setembro", "outubro", "novembro", "decembro"];
+  const DIAS_LONGOS = ["domingo", "luns", "martes", "mércores", "xoves", "venres", "sábado"];
   function pantallaMenu() {
-    $("#subtitulo").textContent = saudo() + " Que imos facer hoxe?";
-    contido.innerHTML = `<div id="guia"></div><div id="agora"></div><div id="pendentes-aviso"></div><div id="avisos"></div>
+    const h = Number(agoraLocal().slice(11, 13)), d = new Date(hoxe() + "T12:00:00");
+    const saudoHora = h < 14 ? "Bos días" : h < 21 ? "Boas tardes" : "Boas noites";
+    $("#subtitulo").textContent = "Grupo 30 · CAFD UDC";
+    contido.innerHTML = `
+      <div class="ini-saudo">
+        <div class="data"><span>${DIAS_LONGOS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}</span><span id="ini-periodo"></span></div>
+        <h2>${saudoHora}, ${esc(profeActual.nome.split(" ")[0])}</h2>
+        <p>${esc(centroActual ? `${centroActual.nome} · ${centroActual.concello}` : "")}</p>
+      </div>
+      <div id="guia"></div>
+      <div id="agora"></div>
+      <div class="ini-datos">
+        <a href="#clase" id="dato-clases"><b>–</b><span>clases hoxe</span></a>
+        <a href="#pendentes" id="dato-pend"><b>–</b><span>sen pasar lista</span></a>
+        <a href="#" id="dato-avisos"><b>–</b><span>avisos do alumnado</span></a>
+      </div>
+      <div id="avisos"></div>
+      <div class="seccion-titulo">O teu traballo</div>
       <nav class="menu" aria-label="Menú principal">
-        <a class="boton-menu principal" href="#clase"><div class="icona">📋</div><strong>Hoxe</strong><span>Pasar lista, avaliar e rexistrar a proba do día</span></a>
-        <a class="boton-menu principal" href="#notas"><div class="icona">📊</div><strong>Notas</strong><span>Calculadas soas por criterio, UD e trimestre</span></a>
-        <a class="boton-menu principal" href="#programacion"><div class="icona">📚</div><strong>Programación</strong><span>Unidades didácticas, criterios, horario e sesións</span></a>
-        <a class="boton-menu principal" href="#alumnado"><div class="icona">👥</div><strong>Alumnado</strong><span>Grupos, alumnos e profesorado de prácticas</span></a>
+        <a class="boton-menu principal" href="#clase" style="--c:#dff3ef"><div class="icona">📋</div><strong>Hoxe</strong><span>Pasar lista, avaliar e rexistrar a proba do día</span></a>
+        <a class="boton-menu principal" href="#notas" style="--c:#ebe7fb"><div class="icona">📊</div><strong>Notas</strong><span>Calculadas soas por criterio, UD e trimestre</span></a>
+        <a class="boton-menu principal" href="#programacion" style="--c:#fdeedd"><div class="icona">📚</div><strong>Programación</strong><span>Unidades didácticas, criterios, horario e sesións</span></a>
+        <a class="boton-menu principal" href="#alumnado" style="--c:#e2effc"><div class="icona">👥</div><strong>Alumnado</strong><span>Grupos, alumnos e profesorado de prácticas</span></a>
       </nav>
-      <details class="caixa configuracion"><summary><strong>⚙️ Configuración</strong> <span class="suave">· o que se prepara a principio de curso</span></summary>
+      <details class="caixa configuracion" style="margin-top:14px"><summary><strong>⚙️ Configuración</strong> <span class="suave">· o que se prepara a principio de curso</span></summary>
         <div class="ligazons">
           <a href="#probas">🏃 Probas, baremos e rúbricas</a>
           <a href="#curso">📅 Curso, trimestres e días non lectivos</a>
@@ -572,11 +645,24 @@
           <a href="#privacidade">🔒 Protección de datos</a>
         </div>
       </details>`;
+    $("#dato-avisos").addEventListener("click", ev => { ev.preventDefault(); const det = $("#avisos details"); if (det) { det.open = true; det.scrollIntoView({ behavior: "smooth", block: "start" }); } });
     primeirosPasos();
+    pintarPeriodo();
     pintarAgora();
     avisoPendentes();
     avisosAlumnado();
   }
+  // Na data do inicio: o trimestre en curso ou o motivo do día non lectivo (vacacións, festivo…)
+  async function pintarPeriodo() {
+    try {
+      const [nl, tri] = await Promise.all([
+        q(db.from("dias_non_lectivos").select("motivo").eq("codigo_centro", CENTRO()).lte("data_inicio", hoxe()).gte("data_fin", hoxe())),
+        q(db.from("trimestre").select("numero").eq("curso_academico", CURSO_ACADEMICO).lte("data_inicio", hoxe()).gte("data_fin", hoxe()))]);
+      const txt = nl.length ? `${/nadal/i.test(nl[0].motivo) ? "🎄 " : "🌴 "}${nl[0].motivo}` : tri.length ? `${tri[0].numero}º trimestre` : "";
+      if (txt) $("#ini-periodo").textContent = " · " + txt;
+    } catch (e) { }
+  }
+  const pónDato = (id, valor, clase) => { const a = $("#" + id); if (!a) return; a.querySelector("b").textContent = valor; a.className = clase || ""; };
 
   // 🟢 A clase que toca: abre a lista directamente (destino → Clase de hoxe)
   async function pintarAgora() {
@@ -584,6 +670,7 @@
     try {
       const gs = await grupos(); if (!gs.length) return;
       const doDia = await clasesDeHoxe(gs);
+      pónDato("dato-clases", String(doDia.length), "");
       let toca = claseQueToca(doDia);
       if (!toca || toca.cando === "xa") {
         const prox = await q(db.from("clases_diarias").select("*").eq("codigo_centro", CENTRO()).in("grupo", gs).gt("data_hora", agoraLocal() + ":00").order("data_hora").limit(1));
@@ -599,16 +686,21 @@
       ]);
       const u = udR[0], nSes = sesUD.findIndex(x => x.data_hora === c.data_hora) + 1;
       const avaliada = (g, dh) => feitas.some(x => x.grupo === g && x.data_hora === dh);
-      const titulo = { agora: "🟢 Agora tes clase", seguinte: "⏭️ Seguinte clase de hoxe", xa: "✅ Última clase de hoxe", outro: "📅 Próxima clase" }[toca.cando];
+      const estado = { agora: '<span class="punto"></span> Agora tes clase', seguinte: "⏭️ Seguinte clase de hoxe", xa: "✅ Última clase de hoxe",
+        outro: `📅 Próxima clase · ${diaSemana(c.data_hora)} ${fmtData(c.data_hora)}` }[toca.cando];
       const proba = c.obxectivo.startsWith("Avaliación: ") ? c.obxectivo.slice("Avaliación: ".length) : "";
-      caixa.innerHTML = `<div class="caixa agora ${toca.cando === "agora" ? "en-curso" : ""}">
-        <p class="suave" style="margin:0 0 4px">${titulo}${toca.cando === "outro" ? ` · ${diaSemana(c.data_hora)} ${fmtData(c.data_hora)}` : ""}</p>
-        <h3 style="margin:0">${fmtHora(c.data_hora)} · ${esc(c.grupo)} <span class="suave" style="font-weight:400">· 📍 ${esc(c.lugar)}</span></h3>
-        <p style="margin:6px 0">${u ? `📚 UD ${u.numero_ud} · ${esc(u.titulo)} · sesión ${nSes} de ${sesUD.length}<br>` : ""}🎯 ${esc(c.obxectivo)}
-          ${proba ? `<br>⏱️ <strong>Hoxe hai proba: ${esc(proba)}</strong> (a folla de marcas aparece debaixo da lista)` : ""}</p>
-        ${toca.cando !== "outro" ? `<div class="accions" style="margin-top:6px"><button class="primario" id="ag-ir">📋 ${avaliada(c.grupo, c.data_hora) ? "Revisar a lista" : "Pasar lista agora"}</button></div>` : ""}
-        ${doDia.length > 1 ? `<p class="suave" style="margin:10px 0 0">Hoxe: ${doDia.map(x => `<a href="#" data-ag="${esc(x.grupo)}|${x.data_hora}">${fmtHora(x.data_hora)} ${esc(x.grupo)}${avaliada(x.grupo, x.data_hora) ? " ✓" : ""}</a>`).join(" · ")}</p>` : ""}
-      </div>`;
+      const pct = sesUD.length ? Math.round(nSes / sesUD.length * 100) : 0;
+      pónDato("dato-clases", doDia.length ? `${doDia.filter(x => avaliada(x.grupo, x.data_hora)).length}/${doDia.length}` : "0", "");
+      caixa.innerHTML = `<div class="ini-clase ${toca.cando === "outro" ? "outro" : ""}">
+          <span class="estado">${estado}</span>
+          <div class="hora">${fmtHora(c.data_hora)}</div>
+          <div class="grupo">${esc(c.grupo)}</div>
+          <div class="chips"><span>📍 ${esc(c.lugar)}</span>${u ? `<span>📚 UD ${u.numero_ud} · ${esc(u.titulo)}</span>` : ""}${proba ? `<span class="proba">⏱️ Proba: ${esc(proba)}</span>` : ""}</div>
+          <p class="obx">🎯 ${esc(proba ? "Sesión de avaliación: a folla de marcas sae debaixo da lista" : c.obxectivo)}</p>
+          ${u ? `<div class="ini-progreso"><i style="width:${pct}%"></i></div><span class="prog-txt">Sesión ${nSes} de ${sesUD.length} da unidade</span>` : ""}
+          ${toca.cando !== "outro" ? `<button class="ir" id="ag-ir">📋 ${avaliada(c.grupo, c.data_hora) ? "Revisar a lista" : "Pasar lista agora"}</button>` : ""}
+        </div>
+        ${doDia.length > 1 ? `<div class="ini-dia">${doDia.map(x => `<a href="#" data-ag="${esc(x.grupo)}|${x.data_hora}" class="${avaliada(x.grupo, x.data_hora) ? "feita" : ""} ${x === c ? "actual" : ""}"><strong>${fmtHora(x.data_hora)}</strong>${esc(x.grupo)}</a>`).join("")}</div>` : ""}`;
       const ir = (grupo, data_hora) => { destino = { tipo: "clase", grupo, data_hora }; location.hash = "#clase"; };
       const b = $("#ag-ir"); if (b) b.addEventListener("click", () => ir(c.grupo, c.data_hora));
       caixa.querySelectorAll("[data-ag]").forEach(a => a.addEventListener("click", ev => { ev.preventDefault(); const [g, dh] = a.dataset.ag.split("|"); ir(g, dh); }));
@@ -617,7 +709,6 @@
 
   // ⏳ Aviso no inicio: sesións do trimestre que xa pasaron e non teñen a lista pasada
   async function avisoPendentes() {
-    const caixa = $("#pendentes-aviso");
     try {
       const gs = await grupos(); if (!gs.length) return;
       const tri = await q(db.from("trimestre").select("*").eq("curso_academico", CURSO_ACADEMICO).lte("data_inicio", hoxe()).order("numero", { ascending: false }).limit(1));
@@ -627,8 +718,8 @@
       const [ses, asi, fal] = await Promise.all([rango("clases_diarias"), rango("asisten_a"), rango("faltan_a")]);
       const feitas = new Set([...asi, ...fal].map(x => x.grupo + "|" + x.data_hora));
       const sen = ses.filter(x => !feitas.has(x.grupo + "|" + x.data_hora)).length;
-      caixa.innerHTML = sen ? `<div class="aviso info">⏳ Tes <strong>${sen} sesión${sen > 1 ? "s" : ""} sen pasar lista</strong> neste trimestre. <a href="#pendentes">Ver o pendente (sesións e probas)</a></div>` : "";
-    } catch (e) { caixa.innerHTML = ""; }
+      pónDato("dato-pend", sen ? String(sen) : "0 ✓", sen ? "alerta" : "ben");
+    } catch (e) { }
   }
 
   // =====================================================================
@@ -723,15 +814,16 @@
         ? `<div class="aviso info">📅 ${restan >= 0 ? `Quedan <strong>${restan} día${restan === 1 ? "" : "s"}</strong> para rematar o ${t.numero}º trimestre` : `O ${t.numero}º trimestre rematou o ${fmtData(t.data_fin)}`}
            e aínda non pechaches as notas de ${senPechar.join(", ")}. <a href="#notas">Ir a Notas</a></div>` : "";
       const contas = Object.keys(TIPOS_AVISO).map(k => [k, lista.filter(x => x.m.some(y => y[0] === k)).length]).filter(([, n]) => n);
-      caixa.innerHTML = peche + (!lista.length ? "" : `<div class="caixa"><details>
-        <summary><strong>⚠️ Avisos do alumnado (${lista.length})</strong> · ${t.numero}º trimestre<br>
-          <span class="suave" style="font-size:.85rem">${contas.map(([k, n]) => `${TIPOS_AVISO[k][0]} ${TIPOS_AVISO[k][1]} ${n}`).join(" · ")}</span></summary>
+      pónDato("dato-avisos", String(lista.length), lista.length ? "alerta" : "ben");
+      caixa.innerHTML = peche + (!lista.length ? "" : `<details class="caixa avisos-caixa">
+        <summary><span class="abrir">Ver ›</span><strong>⚠️ Avisos do alumnado · ${t.numero}º trimestre</strong>
+          <div class="chips-aviso">${contas.map(([k, n]) => `<span>${TIPOS_AVISO[k][0]} ${n} ${TIPOS_AVISO[k][1]}</span>`).join("")}</div></summary>
         <div class="tabla-envoltorio" style="margin-top:10px"><table><thead><tr><th>Grupo</th><th>Apelidos, Nome</th><th>Por que</th></tr></thead>
         <tbody>${lista.map(x => `<tr><td>${esc(x.grupo)}</td><td>${esc(nomeLista(x.a))}</td><td>${x.m.map(([k, txt]) => `${TIPOS_AVISO[k][0]} ${esc(txt)}`).join("<br>")}</td></tr>`).join("")}</tbody></table></div>
         <p class="suave" style="font-size:.85rem;margin-bottom:0">Cando aparece cada aviso: ${AVISO.faltasSen} ou máis faltas sen xustificar · faltas no ${AVISO.pctFaltas} % das sesións ou máis
           · diaria por debaixo de ${AVISO.diaria} · a diaria das dúas últimas semanas baixa ${AVISO.baixada} puntos ou máis · ${AVISO.lesion} sesións seguidas lesionado/a ou exento/a sen adaptación na UD
           · ${AVISO.roupa} días sen roupa axeitada ou hixiene · ${AVISO.incidencias} ou máis incidencias · probas que o grupo xa fixo e el/ela non · UD xa rematada por debaixo de 5 sen recuperación.</p>
-      </details></div>`);
+      </details>`);
     } catch (e) { caixa.innerHTML = ""; }
   }
 
