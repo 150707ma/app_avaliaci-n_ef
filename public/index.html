@@ -186,6 +186,50 @@
     .avisos-caixa summary .abrir { float: right; color: var(--acento); font-size: .85rem; font-weight: 600; }
     .avisos-caixa[open] summary .abrir { visibility: hidden; }
     .configuracion { border-radius: 16px; }
+    /* ===== MÓBIL E TABLET ===== */
+    /* Tablet en horizontal e ordenador: aproveitar o ancho (a táboa da lista vese enteira) */
+    @media (min-width: 1000px) {
+      main { max-width: 1180px; }
+      .menu { grid-template-columns: repeat(4, 1fr); }
+      .ini-datos { grid-template-columns: repeat(3, minmax(0, 260px)); }
+    }
+    /* Pantallas táctiles: botóns de polo menos 44 px (recomendación de Apple e Google) */
+    @media (pointer: coarse) {
+      button, .btn { min-height: 44px; }
+      .eleccion button { min-width: 44px; min-height: 44px; font-size: 1.1rem; }
+      .niveis button { min-width: 44px; min-height: 44px; font-size: 1rem; }
+      input, select { min-height: 44px; font-size: 16px; }   /* 16 px: o iPhone non fai zoom ao escribir */
+    }
+    @media (min-width: 1000px) and (pointer: coarse) { .taboa-clase .eleccion button { min-width: 40px; padding: 4px; } .taboa-clase th.req { min-width: 0; } .taboa-clase .alumno { min-width: 130px; } }
+    .cabeceira h1 { white-space: nowrap; }
+    @media (max-width: 480px) {
+      .cabeceira { align-items: center; margin-bottom: 14px; }
+      .cabeceira #subtitulo { display: none; }
+      .cabeceira .marca img { width: 34px; height: 34px; }
+      .cabeceira h1 { font-size: 1.15rem; }
+      #perfil .txt { display: none; }
+    }
+    /* Lista en tarxetas (móbil e tablet en vertical) */
+    .lista-tarxetas { list-style: none; margin: 0; padding: 0; }
+    .al-tarx { border-bottom: 1px solid var(--borde); padding: 10px 0; }
+    .al-tarx:last-child { border-bottom: 0; }
+    .al-tarx .cab { display: flex; align-items: center; gap: 8px; }
+    .al-tarx .nome { flex: 1; min-width: 0; font-weight: 600; }
+    .al-tarx .resumo { display: block; font-size: .8rem; font-weight: 400; color: var(--ok); margin-top: 2px; }
+    .al-tarx .resumo.mal { color: var(--erro); }
+    .al-tarx.faltou .nome > span:first-child { text-decoration: line-through; color: var(--suave); }
+    .al-tarx.faltou .resumo { color: var(--suave); text-decoration: none; }
+    .al-tarx button.estado { min-width: 118px; min-height: 44px; padding: 6px 10px; font-size: .88rem; }
+    .al-tarx button.abrir, .al-tarx .oco { width: 44px; min-height: 44px; padding: 0; flex-shrink: 0; }
+    .items-grandes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 14px; margin-top: 10px; padding: 10px 12px; background: var(--fondo); border-radius: 12px; }
+    .items-grandes .it { font-size: .8rem; color: var(--suave); }
+    .items-grandes .eleccion { display: flex; margin-top: 4px; background: var(--tarxeta); }
+    .items-grandes .eleccion button { flex: 1; min-height: 44px; font-size: 1.15rem; }
+    /* Barra do gardado automático, fixa abaixo mentres se ve a lista */
+    .barra-gardado { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin: 12px -16px -16px; padding: 10px 16px; background: var(--tarxeta); border-top: 1px solid var(--borde); border-radius: 0 0 14px 14px; font-size: .9rem; }
+    .estado-g.ok { color: var(--ok); } .estado-g.medio { color: var(--medio); } .estado-g.erro { color: var(--erro); }
+    .medio { color: var(--medio); }
     .configuracion summary { cursor: pointer; }
     .configuracion .ligazons { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 16px; margin-top: 10px; }
     .configuracion .ligazons a { text-decoration: none; padding: 6px 0; }
@@ -220,13 +264,14 @@
         <img src="iconas/icona-192.png" alt="">
         <div><h1>Avaliación EF</h1><p id="subtitulo">Que imos facer hoxe?</p></div>
       </div>
-      <div class="botons"><a id="perfil" class="btn pequeno" href="#perfil" hidden style="text-decoration:none">⚙️ Perfil</a><button id="sair" class="pequeno" hidden>Saír</button></div>
+      <div class="botons"><a id="perfil" class="btn pequeno" href="#perfil" hidden style="text-decoration:none" aria-label="O meu perfil">⚙️<span class="txt"> Perfil</span></a><button id="sair" class="pequeno" hidden>Saír</button></div>
     </div>
 
     <div id="contido"></div>
 
     <div class="pe">
-      <span>Grupo 30 · Versión 15 · <a href="#privacidade">Protección de datos</a></span>
+      <span>Grupo 30 · Versión 16 · <a href="#privacidade">Protección de datos</a></span>
+      <span id="cola" class="medio"></span>
       <span id="estado">Comprobando a conexión cos datos…</span>
     </div>
   </main>
@@ -451,7 +496,8 @@
         <h3>Que datos se gardan</h3>
         <p>Identificación e contacto, asistencia, avaliación diaria, marcas, notas e incidencias da clase. <strong>Non se gardan diagnósticos médicos</strong>: só se o alumno practica con normalidade, está lesionado/a ou exento/a.</p>
         <h3>Onde se gardan</h3>
-        <p>Nunha base de datos (Supabase) con servidores na Unión Europea (Irlanda). A conexión vai sempre cifrada.</p>
+        <p>Nunha base de datos (Supabase) con servidores na Unión Europea (Irlanda). A conexión vai sempre cifrada.
+          Para poder traballar sen cobertura no pavillón, o dispositivo garda unha copia temporal do último que viches e das listas que aínda non se enviaron; bórrase ao premer «Saír».</p>
         <h3>Dereitos das familias</h3>
         <p>O responsable dos datos é o centro educativo. As familias e o alumnado exercen alí os seus dereitos de acceso, rectificación, supresión, limitación ou oposición.</p>
         <h3>Compromiso do profesorado</h3>
@@ -464,7 +510,83 @@
     window.scrollTo(0, 0);
   }
 
-  $("#sair").addEventListener("click", () => db.auth.signOut());
+  $("#sair").addEventListener("click", async () => {
+    const n = lerCola().length;
+    if (n && !confirm(`Tes ${n} gardado(s) sen enviar porque non había conexión. Se saes agora pérdense. Saír igualmente?`)) return;
+    gardarCola([]);
+    try { if (window.caches) await caches.delete("avaliacion-datos"); } catch (e) { }   // os datos do alumnado non quedan no dispositivo
+    db.auth.signOut();
+  });
+
+  // =====================================================================
+  // GARDADO AUTOMÁTICO E SEN COBERTURA
+  // Cada gardado é unha lista de operacións (upsert / insert / delete). Se falla por falta de rede,
+  // queda nunha cola no dispositivo (só o último estado de cada lista ou folla) e envíase cando volve a conexión.
+  // =====================================================================
+  const COLA = "avaliacionEF.cola";
+  const lerCola = () => { try { return JSON.parse(localStorage.getItem(COLA) || "[]"); } catch (e) { return []; } };
+  const gardarCola = c => { try { localStorage.setItem(COLA, JSON.stringify(c)); } catch (e) { } };
+  const erroDeRede = e => !navigator.onLine || /fetch|network|load failed|timed? ?out/i.test(String((e && e.message) || e));
+  async function executarOps(ops) {
+    for (const o of ops) {
+      let c = db.from(o.taboa);
+      if (o.op === "upsert") c = c.upsert(o.filas);
+      else if (o.op === "insert") c = c.insert(o.filas);
+      else { c = c.delete(); Object.entries(o.eq || {}).forEach(([k, v]) => { c = c.eq(k, v); }); if (o.en) c = c.in(o.en[0], o.en[1]); }
+      await q(c);
+    }
+  }
+  async function gardarOuEncolar(clave, ops) {
+    try {
+      await executarOps(ops);
+      gardarCola(lerCola().filter(x => x.clave !== clave)); pintarCola();
+      return "ok";
+    } catch (e) {
+      if (!erroDeRede(e)) throw e;
+      gardarCola(lerCola().filter(x => x.clave !== clave).concat({ clave, ops, cando: agoraLocal() })); pintarCola();
+      return "cola";
+    }
+  }
+  let enviandoCola = false;
+  async function enviarCola() {
+    if (enviandoCola || !sesion || !navigator.onLine || !lerCola().length) return;
+    enviandoCola = true;
+    try {
+      for (const x of lerCola()) {
+        try { await executarOps(x.ops); }
+        catch (e) { if (erroDeRede(e)) break; console.error("Non se puido enviar un gardado pendente", e); }
+        gardarCola(lerCola().filter(y => !(y.clave === x.clave && y.cando === x.cando)));
+      }
+    } finally { enviandoCola = false; pintarCola(); }
+  }
+  function pintarCola() {
+    const n = lerCola().length, e = $("#cola");
+    if (e) e.textContent = n ? `📴 ${n} gardado${n > 1 ? "s" : ""} pendente${n > 1 ? "s" : ""} de enviar` : "";
+  }
+  window.addEventListener("online", enviarCola);
+  setInterval(enviarCola, 30000);
+
+  // Barra fixa abaixo co estado do gardado. A primeira vez (aínda sen gardar) leva un botón.
+  const barraGardado = (id, senGardar) => `<div class="barra-gardado"><span class="estado-g ${senGardar ? "medio" : "ok"}" id="${id}">${senGardar ? "Aínda sen gardar" : "✓ Todo gardado"}</span>
+    ${senGardar ? `<button class="primario" id="${id}-b">✓ Gardar</button>` : ""}</div>`;
+  function autoGardado(id, fn) {
+    let temporizador = null, correndo = false, outra = false;
+    const pon = (txt, cl) => { const e = document.getElementById(id); if (e) { e.textContent = txt; e.className = "estado-g " + cl; } };
+    const agora = async () => {
+      clearTimeout(temporizador);
+      if (correndo) { outra = true; return; }
+      correndo = true; pon("Gardando…", "medio");
+      try {
+        const r = await fn();
+        if (r === "cola") pon("📴 Sen conexión: gardado no dispositivo. Enviarase só ao volver a rede.", "medio");
+        else pon(`✓ Gardado ás ${agoraLocal().slice(11, 16)}${r && r !== "ok" ? " · " + r : ""}`, "ok");
+        const b = document.getElementById(id + "-b"); if (b) b.remove();
+      } catch (e) { pon("Non se gardou: " + e.message, "erro"); }
+      finally { correndo = false; if (outra) { outra = false; agora(); } }
+    };
+    const b = document.getElementById(id + "-b"); if (b) b.addEventListener("click", agora);
+    return { agora, despois: () => { clearTimeout(temporizador); pon("Gardando en seguida…", "medio"); temporizador = setTimeout(agora, 900); } };
+  }
 
   // =====================================================================
   // PRIMEIRA VEZ: datos do profe e o seu centro (PROFESOR — TRABALLAN EN — CENTRO EDUCATIVO)
@@ -1858,69 +1980,88 @@
     { id: "Sen xustificar", txt: "Falta sen xustificar ✗", presente: false }];
   const estadoDe = id => ESTADOS.find(x => x.id === id);
 
+  // Lista da clase. Móbil: unha tarxeta por alumno/a (os 7 ítems ábrense con ✏️). Tablet en horizontal e ordenador: táboa enteira.
+  // Cada toque gárdase só (gardado automático); sen cobertura, queda no dispositivo.
+  const ANCHO_TABOA = "(min-width: 1000px)";
   async function avaliarClase(grupo, dataHora) {
     const caixa = $("#cl-lista");
     caixa.innerHTML = `<div class="caixa suave">Cargando alumnado…</div>`;
     const C = CENTRO();
     const clase = t => db.from(t).select("*").eq("grupo", grupo).eq("codigo_centro", C).eq("data_hora", dataHora);
-    const [lista, feitos, faltas] = await Promise.all([alumnosDoGrupo(grupo), q(clase("asisten_a")), q(clase("faltan_a"))]);
+    const [lista, feitos, faltas, funcion] = await Promise.all([alumnosDoGrupo(grupo), q(clase("asisten_a")), q(clase("faltan_a")), miñaFuncion(grupo).catch(() => "Titular")]);
     const xaGardada = feitos.length + faltas.length > 0;
     // Valores por defecto: todo ben, para que o profe só toque as excepcións (entrada rápida).
     const estado = {};
+    const maximo = n => n === 2 ? 1 : 2;
     lista.forEach(a => {
       const f = feitos.find(x => x.dni_expediente === a.dni_expediente), fa = faltas.find(x => x.dni_expediente === a.dni_expediente);
-      const base = Object.fromEntries(ITEMS.map(([k, , n]) => [k, n === 2 ? 1 : 2]));
+      const base = Object.fromEntries(ITEMS.map(([k, , n]) => [k, maximo(n)]));
       estado[a.dni_expediente] = f ? { ...base, ...f, modo: f.practica || "Normal" }
         : { ...base, modo: fa ? fa.tipo_de_falta : (xaGardada ? "Sen xustificar" : "Normal") };
     });
+    const abertos = new Set(window.innerWidth >= 600 ? lista.map(a => a.dni_expediente) : []);
+    const mq = matchMedia(ANCHO_TABOA);
+    caixa.innerHTML = `<div class="caixa">
+      <p class="suave" style="margin-top:0">${xaGardada ? "Esta clase xa estaba avaliada: podes corrixila." : "Por defecto está todo ben: toca só o que non."}
+        Toca o estado para cambialo: presente → lesionado/a → exento/a → falta xustificada → falta sen xustificar. Cada cambio gárdase só.</p>
+      <div id="cl-corpo-lista"></div>
+      ${barraGardado("cl-gardado", !xaGardada)}</div>`;
+    const corpoLista = $("#cl-corpo-lista");
+    // Gardar: IMPARTE + presentes (ASISTEN A) + ausentes (FALTAN A)
+    const gardar = async () => {
+      const presentes = lista.filter(a => estadoDe(estado[a.dni_expediente].modo).presente);
+      const ausentes = lista.filter(a => !estadoDe(estado[a.dni_expediente].modo).presente);
+      const dnis = l => l.map(a => a.dni_expediente), base = { grupo, codigo_centro: C, data_hora: dataHora };
+      const ops = [{ op: "upsert", taboa: "imparte", filas: [{ dni_profe: profeActual.dni, ...base, funcion }] }];
+      if (presentes.length) ops.push(
+        { op: "upsert", taboa: "asisten_a", filas: presentes.map(a => ({ dni_expediente: a.dni_expediente, ...base, practica: estado[a.dni_expediente].modo,
+          ...Object.fromEntries(ITEMS.map(([k]) => [k, estado[a.dni_expediente][k]])) })) },
+        { op: "delete", taboa: "faltan_a", eq: base, en: ["dni_expediente", dnis(presentes)] });
+      if (ausentes.length) ops.push(
+        { op: "upsert", taboa: "faltan_a", filas: ausentes.map(a => ({ dni_expediente: a.dni_expediente, ...base, tipo_de_falta: estado[a.dni_expediente].modo })) },
+        { op: "delete", taboa: "asisten_a", eq: base, en: ["dni_expediente", dnis(ausentes)] });
+      const r = await gardarOuEncolar(`lista|${grupo}|${dataHora}`, ops);
+      return r === "cola" ? r : `${presentes.length} presentes e ${ausentes.length} faltas`;
+    };
+    const auto = autoGardado("cl-gardado", gardar);
+    const resumo = (e, st) => {
+      if (!st.presente) return { txt: "Non está na clase: sen ítems", mal: false };
+      const mal = ITEMS.filter(([k, , n]) => e[k] !== maximo(n));
+      return { txt: mal.length ? mal.map(([k, nome, n]) => `${nome} ${SIMBOLOS[n].find(x => x[1] === e[k])[0]}`).join(" · ") : "Todo ben ✓", mal: mal.length > 0 };
+    };
     const pintar = () => {
-      // Ao repintar, a táboa mantén o desprazamento lateral (no móbil non volve ao principio en cada toque)
-      const desprazamento = caixa.querySelector(".tabla-envoltorio")?.scrollLeft || 0;
-      caixa.innerHTML = `<div class="caixa">
-        <p class="suave">${xaGardada ? "Esta clase xa estaba avaliada: podes corrixila." : "Por defecto está todo ben: toca só o que non."}
-        Lista por apelidos: cada fila é un alumno/a e cada columna un requisito diario. Toca o botón de estado para cambiar: presente → lesionado/a → exento/a → falta xustificada → falta sen xustificar.
-        O alumnado lesionado ou exento está na clase e avalíase a súa actitude; quen falta non ten ítems (vai a FALTAN A).</p>
-        <div class="tabla-envoltorio"><table class="taboa-clase">
+      const desprazamento = corpoLista.querySelector(".tabla-envoltorio")?.scrollLeft || 0;
+      if (mq.matches) {
+        corpoLista.innerHTML = `<div class="tabla-envoltorio"><table class="taboa-clase">
           <thead><tr><th class="alumno">Apelidos, Nome</th><th>Estado</th>${ITEMS.map(([, nome]) => `<th class="req">${nome}</th>`).join("")}</tr></thead>
           <tbody>${lista.map(a => { const e = estado[a.dni_expediente], st = estadoDe(e.modo); return `
             <tr class="${st.presente ? "" : "faltou"}">
               <td class="alumno"><span>${esc(nomeLista(a))}</span></td>
               <td><button class="pequeno ${st.id === "Normal" ? "" : "marcado"}" data-modo="${esc(a.dni_expediente)}">${st.txt}</button></td>
-              ${ITEMS.map(([k, nome, n]) => `<td class="req">${st.presente ? `<span class="eleccion">${SIMBOLOS[n].map(([s, v]) =>
-                `<button class="${e[k] === v ? "activo" : ""}" data-a="${esc(a.dni_expediente)}" data-k="${k}" data-v="${v}" title="${nome}">${s}</button>`).join("")}</span>` : "—"}</td>`).join("")}
-            </tr>`; }).join("")}</tbody>
-        </table></div>
-        <div class="accions"><button class="primario" id="cl-gardar">Gardar avaliación</button></div>
-        <div id="cl-msx"></div></div>`;
-      caixa.querySelector(".tabla-envoltorio").scrollLeft = desprazamento;
-      caixa.querySelectorAll("[data-modo]").forEach(b => b.addEventListener("click", () => {
+              ${ITEMS.map(([k, nome, n]) => `<td class="req">${st.presente ? `<span class="eleccion">${SIMBOLOS[n].map(([sm, v]) =>
+                `<button class="${e[k] === v ? "activo" : ""}" data-a="${esc(a.dni_expediente)}" data-k="${k}" data-v="${v}" title="${nome}">${sm}</button>`).join("")}</span>` : "—"}</td>`).join("")}
+            </tr>`; }).join("")}</tbody></table></div>`;
+        corpoLista.querySelector(".tabla-envoltorio").scrollLeft = desprazamento;
+      } else {
+        corpoLista.innerHTML = `<ul class="lista-tarxetas">${lista.map(a => { const d = a.dni_expediente, e = estado[d], st = estadoDe(e.modo), r = resumo(e, st); return `
+          <li class="al-tarx ${st.presente ? "" : "faltou"}">
+            <div class="cab">
+              <div class="nome"><span>${esc(nomeLista(a))}</span><span class="resumo ${r.mal ? "mal" : ""}">${esc(r.txt)}</span></div>
+              <button class="estado ${st.id === "Normal" ? "" : "marcado"}" data-modo="${esc(d)}">${st.txt}</button>
+              ${st.presente ? `<button class="abrir" data-abrir="${esc(d)}" aria-label="Ver os 7 ítems">${abertos.has(d) ? "▲" : "✏️"}</button>` : '<span class="oco"></span>'}
+            </div>
+            ${st.presente && abertos.has(d) ? `<div class="items-grandes">${ITEMS.map(([k, nome, n]) => `<div class="it">${nome}<span class="eleccion">${SIMBOLOS[n].map(([sm, v]) =>
+              `<button class="${e[k] === v ? "activo" : ""}" data-a="${esc(d)}" data-k="${k}" data-v="${v}" aria-label="${nome}">${sm}</button>`).join("")}</span></div>`).join("")}</div>` : ""}
+          </li>`; }).join("")}</ul>`;
+      }
+      corpoLista.querySelectorAll("[data-modo]").forEach(b => b.addEventListener("click", () => {
         const e = estado[b.dataset.modo], i = ESTADOS.findIndex(x => x.id === e.modo);
-        e.modo = ESTADOS[(i + 1) % ESTADOS.length].id; pintar();
+        e.modo = ESTADOS[(i + 1) % ESTADOS.length].id; pintar(); auto.despois();
       }));
-      caixa.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", () => { estado[b.dataset.a][b.dataset.k] = Number(b.dataset.v); pintar(); }));
-      $("#cl-gardar").addEventListener("click", async () => {
-        try {
-          const presentes = lista.filter(a => estadoDe(estado[a.dni_expediente].modo).presente);
-          const ausentes = lista.filter(a => !estadoDe(estado[a.dni_expediente].modo).presente);
-          const dnis = l => l.map(a => a.dni_expediente);
-          // IMPARTE: queda rexistrado que este profe deu (ou axudou) nesta clase
-          await q(db.from("imparte").upsert({ dni_profe: profeActual.dni, data_hora: dataHora, grupo, codigo_centro: C, funcion: await miñaFuncion(grupo) }));
-          if (presentes.length) {
-            await q(db.from("asisten_a").upsert(presentes.map(a => ({
-              dni_expediente: a.dni_expediente, data_hora: dataHora, grupo, codigo_centro: C, practica: estado[a.dni_expediente].modo,
-              ...Object.fromEntries(ITEMS.map(([k]) => [k, estado[a.dni_expediente][k]]))
-            }))));
-            await q(clase("faltan_a").delete().in("dni_expediente", dnis(presentes)));
-          }
-          if (ausentes.length) {
-            await q(db.from("faltan_a").upsert(ausentes.map(a => ({ dni_expediente: a.dni_expediente, data_hora: dataHora, grupo, codigo_centro: C, tipo_de_falta: estado[a.dni_expediente].modo }))));
-            await q(db.from("asisten_a").delete().eq("grupo", grupo).eq("codigo_centro", C).eq("data_hora", dataHora).in("dni_expediente", dnis(ausentes)));
-          }
-          const n = id => lista.filter(a => estado[a.dni_expediente].modo === id).length;
-          $("#cl-msx").innerHTML = aviso("ok", `Gardado: ${presentes.length} presentes (${n("Lesionado/a")} lesionados, ${n("Exento/a")} exentos) e ${ausentes.length} faltas (${n("Sen xustificar")} sen xustificar).`);
-        } catch (e) { $("#cl-msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
-      });
+      corpoLista.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", () => { estado[b.dataset.a][b.dataset.k] = Number(b.dataset.v); pintar(); auto.despois(); }));
+      corpoLista.querySelectorAll("[data-abrir]").forEach(b => b.addEventListener("click", () => { const d = b.dataset.abrir; abertos.has(d) ? abertos.delete(d) : abertos.add(d); pintar(); }));
     };
+    mq.onchange = pintar;
     pintar();
     caixa.scrollIntoView({ behavior: "smooth" });
   }
@@ -1989,23 +2130,32 @@
       <div class="tabla-envoltorio"><table>
         <thead><tr><th>Apelidos, Nome</th>${Array.from({ length: n }, (_, i) => `<th class="num">Intento ${i + 1}</th>`).join("")}</tr></thead>
         <tbody>${lista.map(a => `<tr><td>${esc(nomeLista(a))}</td>${Array.from({ length: n }, (_, i) =>
-          `<td class="num"><input class="marca" inputmode="decimal" data-a="${esc(a.dni_expediente)}" data-i="${i + 1}" value="${esc(valor(a.dni_expediente, i + 1))}"></td>`).join("")}</tr>`).join("")}</tbody>
+          `<td class="num"><input class="marca" inputmode="decimal" enterkeyhint="next" autocomplete="off" data-a="${esc(a.dni_expediente)}" data-i="${i + 1}" value="${esc(valor(a.dni_expediente, i + 1))}"></td>`).join("")}</tr>`).join("")}</tbody>
       </table></div>
-      <div class="accions"><button class="primario" id="pd-gardar">Gardar marcas</button></div>
-      <div id="pd-msx"></div></div>`;
-    $("#pd-gardar").addEventListener("click", async () => {
-      const gardar = [], borrar = [];
+      ${barraGardado("pd-gardado", false)}</div>`;
+    // Só se borran as marcas que xa estaban gardadas e agora quedaron en branco
+    const gardadas = new Set(feitas.map(x => x.dni_expediente + "|" + x.n_intento));
+    const gardar = async () => {
+      const filas = [], borrar = [];
       caixa.querySelectorAll("input.marca").forEach(inp => {
-        const v = inp.value.trim().replace(",", ".");
+        const v = inp.value.trim().replace(",", "."), k = inp.dataset.a + "|" + inp.dataset.i;
         const fila = { dni_expediente: inp.dataset.a, nome_proba: p.nome_proba, data, n_intento: Number(inp.dataset.i) };
-        if (v === "") borrar.push(fila); else gardar.push({ ...fila, marca: Number(v) });
+        if (v === "") { if (gardadas.has(k)) borrar.push(fila); } else filas.push({ ...fila, marca: Number(v) });
       });
-      try {
-        if (gardar.some(f => isNaN(f.marca))) throw new Error("hai algunha marca que non é un número");
-        if (gardar.length) await q(db.from("realizan").upsert(gardar));
-        for (const f of borrar) await q(db.from("realizan").delete().match(f));
-        $("#pd-msx").innerHTML = aviso("ok", `Gardadas ${gardar.length} marcas.`);
-      } catch (e) { $("#pd-msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
+      if (filas.some(f => isNaN(f.marca))) throw new Error("hai algunha marca que non é un número (usa coma ou punto para os decimais)");
+      const ops = [];
+      if (filas.length) ops.push({ op: "upsert", taboa: "realizan", filas });
+      borrar.forEach(f => ops.push({ op: "delete", taboa: "realizan", eq: f }));
+      const r = ops.length ? await gardarOuEncolar(`marcas|${p.nome_proba}|${data}|${lista.map(a => a.dni_expediente).join(",").slice(0, 60)}`, ops) : "ok";
+      filas.forEach(f => gardadas.add(f.dni_expediente + "|" + f.n_intento)); borrar.forEach(f => gardadas.delete(f.dni_expediente + "|" + f.n_intento));
+      return r === "cola" ? r : `${filas.length} marcas`;
+    };
+    const auto = autoGardado("pd-gardado", gardar);
+    const entradas = [...caixa.querySelectorAll("input.marca")];
+    entradas.forEach((inp, i) => {
+      inp.addEventListener("change", auto.despois);
+      // "Seguinte" no teclado do móbil (ou Intro): pasa ao seguinte alumno/a, coma nunha folla de cálculo
+      inp.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); auto.despois(); const seg = entradas[i + 1]; if (seg) { seg.focus(); seg.select(); } else inp.blur(); } });
     });
   }
 
@@ -2019,47 +2169,51 @@
     const notaDe = dni => { const v = indicadores.filter(i => val[dni][i.numero_indicador]); if (!v.length) return null;
       return v.reduce((s, i) => s + val[dni][i.numero_indicador] * Number(i.peso), 0) / v.reduce((s, i) => s + Number(i.peso), 0) * 2.5; };
     const curto = t => t.split(":")[0];
+    caixa.innerHTML = `<div class="caixa">
+      <p class="suave" style="margin-top:0">${esc(p.nome_proba)} · ${fmtData(data)} · rúbrica de ${indicadores.length} indicadores. Toca o nivel de cada indicador:
+        ${NIVEIS.map((n, i) => `<strong>${i + 1}</strong> ${n.toLowerCase()}`).join(" · ")}. Volve tocar un nivel para quitalo. Quen non a fixo, déixao en branco. Cada toque gárdase só.</p>
+      <details><summary>Ver os indicadores</summary><ol>${indicadores.map(i => `<li>${esc(i.descricion)} <span class="suave">(peso ${fmtNum(i.peso)})</span></li>`).join("")}</ol></details>
+      <div id="rb-corpo"></div>
+      ${barraGardado("rb-gardado", false)}</div>`;
+    const corpo = $("#rb-corpo");
+    // Gardar: os niveis do día (ACADAN) e a nota da proba (REALIZAN)
+    const gardar = async () => {
+      const filas = [], notas = [], sen = [];
+      lista.forEach(a => {
+        const m = val[a.dni_expediente];
+        indicadores.forEach(i => { if (m[i.numero_indicador]) filas.push({ dni_expediente: a.dni_expediente, nome_proba: p.nome_proba, numero_indicador: i.numero_indicador, data, nivel: m[i.numero_indicador] }); });
+        const n = notaDe(a.dni_expediente);
+        if (n == null) sen.push(a.dni_expediente);
+        else notas.push({ dni_expediente: a.dni_expediente, nome_proba: p.nome_proba, data, n_intento: 1, marca: Math.round(n * 100) / 100 });
+      });
+      const ops = [];
+      if (dnis.length) ops.push({ op: "delete", taboa: "acadan", eq: { nome_proba: p.nome_proba, data }, en: ["dni_expediente", dnis] });
+      if (filas.length) ops.push({ op: "insert", taboa: "acadan", filas });
+      if (notas.length) ops.push({ op: "upsert", taboa: "realizan", filas: notas });
+      if (sen.length) ops.push({ op: "delete", taboa: "realizan", eq: { nome_proba: p.nome_proba, data }, en: ["dni_expediente", sen] });
+      const r = await gardarOuEncolar(`rubrica|${p.nome_proba}|${data}|${dnis.join(",").slice(0, 60)}`, ops);
+      return r === "cola" ? r : `${notas.length} con nota`;
+    };
+    const auto = autoGardado("rb-gardado", gardar);
     const pintar = () => {
-      const desprazamento = caixa.querySelector(".tabla-envoltorio")?.scrollLeft || 0;
-      caixa.innerHTML = `<div class="caixa">
-        <p class="suave">${esc(p.nome_proba)} · ${fmtData(data)} · rúbrica de ${indicadores.length} indicadores. Toca o nivel de cada indicador:
-          ${NIVEIS.map((n, i) => `<strong>${i + 1}</strong> ${n.toLowerCase()}`).join(" · ")}. Volve tocar un nivel para quitalo. Quen non a fixo, déixao en branco.</p>
-        <details><summary>Ver os indicadores</summary><ol>${indicadores.map(i => `<li>${esc(i.descricion)} <span class="suave">(peso ${fmtNum(i.peso)})</span></li>`).join("")}</ol></details>
-        <div class="tabla-envoltorio"><table class="taboa-clase">
-          <thead><tr><th class="alumno">Apelidos, Nome</th>${indicadores.map(i => `<th class="req" title="${esc(i.descricion)}">${i.numero_indicador}. ${esc(curto(i.descricion))}</th>`).join("")}<th class="num">Nota</th></tr></thead>
-          <tbody>${lista.map(a => { const n = notaDe(a.dni_expediente), incompleta = n != null && indicadores.some(i => !val[a.dni_expediente][i.numero_indicador]);
-            return `<tr><td class="alumno"><span>${esc(nomeLista(a))}</span></td>
-            ${indicadores.map(i => `<td class="req"><span class="niveis">${[1, 2, 3, 4].map(v => `<button class="${val[a.dni_expediente][i.numero_indicador] === v ? "activo" : ""}" data-a="${esc(a.dni_expediente)}" data-i="${i.numero_indicador}" data-v="${v}" title="${NIVEIS[v - 1]}">${v}</button>`).join("")}</span></td>`).join("")}
-            <td class="num">${notaHTML(n)}${incompleta ? ' <span class="erro" title="Faltan indicadores">⚠</span>' : ""}</td></tr>`; }).join("")}</tbody>
-        </table></div>
-        <div class="accions"><button class="primario" id="rb-gardar">Gardar rúbrica</button></div><div id="rb-msx"></div></div>`;
-      caixa.querySelector(".tabla-envoltorio").scrollLeft = desprazamento;
-      caixa.querySelectorAll("[data-v]").forEach(b => b.addEventListener("click", () => {
+      const desprazamento = corpo.querySelector(".tabla-envoltorio")?.scrollLeft || 0;
+      corpo.innerHTML = `<div class="tabla-envoltorio"><table class="taboa-clase">
+        <thead><tr><th class="alumno">Apelidos, Nome</th>${indicadores.map(i => `<th class="req" title="${esc(i.descricion)}">${i.numero_indicador}. ${esc(curto(i.descricion))}</th>`).join("")}<th class="num">Nota</th></tr></thead>
+        <tbody>${lista.map(a => { const n = notaDe(a.dni_expediente), incompleta = n != null && indicadores.some(i => !val[a.dni_expediente][i.numero_indicador]);
+          return `<tr><td class="alumno"><span>${esc(nomeLista(a))}</span></td>
+          ${indicadores.map(i => `<td class="req"><span class="niveis">${[1, 2, 3, 4].map(v => `<button class="${val[a.dni_expediente][i.numero_indicador] === v ? "activo" : ""}" data-a="${esc(a.dni_expediente)}" data-i="${i.numero_indicador}" data-v="${v}" title="${NIVEIS[v - 1]}">${v}</button>`).join("")}</span></td>`).join("")}
+          <td class="num">${notaHTML(n)}${incompleta ? ' <span class="erro" title="Faltan indicadores">⚠</span>' : ""}</td></tr>`; }).join("")}</tbody>
+      </table></div>`;
+      corpo.querySelector(".tabla-envoltorio").scrollLeft = desprazamento;
+      corpo.querySelectorAll("[data-v]").forEach(b => b.addEventListener("click", () => {
         const m = val[b.dataset.a], i = Number(b.dataset.i), v = Number(b.dataset.v);
         if (m[i] === v) delete m[i]; else m[i] = v;
-        pintar();
+        pintar(); auto.despois();
       }));
-      $("#rb-gardar").addEventListener("click", async () => {
-        try {
-          const filas = [], notas = [], sen = [];
-          lista.forEach(a => {
-            const m = val[a.dni_expediente];
-            indicadores.forEach(i => { if (m[i.numero_indicador]) filas.push({ dni_expediente: a.dni_expediente, nome_proba: p.nome_proba, numero_indicador: i.numero_indicador, data, nivel: m[i.numero_indicador] }); });
-            const n = notaDe(a.dni_expediente);
-            if (n == null) sen.push(a.dni_expediente);
-            else notas.push({ dni_expediente: a.dni_expediente, nome_proba: p.nome_proba, data, n_intento: 1, marca: Math.round(n * 100) / 100 });
-          });
-          // Primeiro bórrase o deste día e logo gárdase o que hai agora (así un nivel quitado desaparece)
-          if (dnis.length) await q(db.from("acadan").delete().eq("nome_proba", p.nome_proba).eq("data", data).in("dni_expediente", dnis));
-          if (filas.length) await q(db.from("acadan").insert(filas));
-          if (notas.length) await q(db.from("realizan").upsert(notas));
-          if (sen.length) await q(db.from("realizan").delete().eq("nome_proba", p.nome_proba).eq("data", data).in("dni_expediente", sen));
-          $("#rb-msx").innerHTML = aviso("ok", `Gardado: ${notas.length} alumnos/as con nota na rúbrica${sen.length ? ` e ${sen.length} sen facer` : ""}.`);
-        } catch (e) { $("#rb-msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
-      });
     };
     pintar();
   }
+
 
   // =====================================================================
   // NOTAS  (instrumentos → CRITERIOS → UNIDADE DIDÁCTICA → TRIMESTRE → NOTA FINAL)
@@ -2463,11 +2617,15 @@
     if (primeiraVez || tiña !== !!s) { primeiraVez = false; navegar(); }
   }
   // Non se chama a Supabase dentro do aviso de sesión directamente (recomendación de supabase-js).
+  // Service worker: a app ábrese e funciona sen cobertura (sw.js). Só en https (en local non fai falta).
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => { });
+  pintarCola();
   // PASSWORD_RECOVERY: chegouse desde a ligazón do correo de "Esquecín o contrasinal"
   db.auth.onAuthStateChange((ev, s) => setTimeout(async () => {
     if (ev === "PASSWORD_RECOVERY") recuperando = true;
     await cambiarSesion(s);
     if (ev === "PASSWORD_RECOVERY") navegar();
+    if (s) enviarCola();
   }, 0));
   </script>
 </body>
