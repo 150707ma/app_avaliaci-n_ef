@@ -313,7 +313,7 @@
     <div id="contido"></div>
 
     <div class="pe">
-      <span>Grupo 30 · Versión 18 · <a href="#privacidade">Protección de datos</a></span>
+      <span>Grupo 30 · Versión 19 · <a href="#privacidade">Protección de datos</a></span>
       <span id="cola" class="medio"></span>
       <span id="estado">Comprobando a conexión cos datos…</span>
     </div>
@@ -382,7 +382,7 @@
       <li>Quen non a fixo, déixao en branco: aparecerá en ⏳ Pendentes.</li></ol>`,
     notas: `<ol><li>Ábrese co grupo da túa última clase e o trimestre actual, xa calculados. Cada nota sae dos criterios de avaliación de cada UD, co instrumento da programación.</li>
       <li>Toca un alumno para ver de onde sae a nota, rexistrar unha <strong>recuperación</strong> ou imprimir o <strong>informe para titorías</strong>.</li>
-      <li><strong>Pechar o trimestre</strong> garda as notas (as que subirías a XADE).</li>
+      <li><strong>Pechar o trimestre</strong> (despois da sesión de avaliación) garda as notas que subes a XADE. Desde aí xa non cambian, aínda que se corrixan datos ou se fagan outras probas; só se poden rectificar unha a unha (reclamación ou erro).</li>
       <li><strong>Estatísticas</strong>: medias, aprobados e criterios con máis dificultade, para a memoria do departamento.</li></ol>`,
     programacion: `<ol><li>As unidades didácticas son do curso; as sesións, de cada grupo.</li>
       <li>Pon unha vez o <strong>🕒 horario</strong> do grupo: despois cada UD prográmase soa con <strong>⚡ Programar automaticamente</strong>, que salta os días non lectivos.</li>
@@ -2293,6 +2293,17 @@
 
   // Lista da clase. Móbil: unha tarxeta por alumno/a (os 7 ítems ábrense con ✏️). Tablet en horizontal e ordenador: táboa enteira.
   // Cada toque gárdase só (gardado automático); sen cobertura, queda no dispositivo.
+  // 🔒 Aviso ao corrixir datos dun trimestre xa pechado: pódese corrixir, pero a nota pechada non cambia
+  async function avisoPechado(caixa, dnis, data) {
+    try {
+      if (!caixa || !dnis.length) return;
+      const d = String(data).slice(0, 10);
+      const t = await q(db.from("trimestre").select("numero").eq("curso_academico", CURSO_ACADEMICO).lte("data_inicio", d).gte("data_fin", d));
+      if (!t.length) return;
+      const p = await q(db.from("nota_trimestre").select("data_peche").eq("curso_academico", CURSO_ACADEMICO).eq("numero", t[0].numero).in("dni_expediente", dnis).limit(1));
+      if (p.length) caixa.innerHTML = aviso("info", `🔒 O ${t[0].numero}º trimestre xa está pechado (${fmtData(p[0].data_peche)}). Podes corrixir estes datos, pero as notas pechadas non cambian. Se hai que cambiar unha nota, rectifícaa en Notas.`);
+    } catch (e) { }
+  }
   const ANCHO_TABOA = "(min-width: 1000px)";
   // 🩹 ROLES para o alumnado que hoxe non practica: segundo o tipo de UD, para que participe na clase (LOMLOE: inclusión)
   // e se poida avaliar a súa actitude coa observación diaria
@@ -2333,10 +2344,12 @@
     caixa.innerHTML = `<div class="caixa">
       <p class="suave" style="margin-top:0">${xaGardada ? "Esta clase xa estaba avaliada: podes corrixila." : "Por defecto está todo ben: toca só o que non."}
         Toca o estado para cambialo: presente → lesionado/a → exento/a → falta xustificada → falta sen xustificar. Cada cambio gárdase só.</p>
+      <div id="cl-pechado"></div>
       <div id="cl-corpo-lista"></div>
       <div id="cl-roles"></div>
       ${barraGardado("cl-gardado", !xaGardada)}</div>`;
     const corpoLista = $("#cl-corpo-lista");
+    avisoPechado($("#cl-pechado"), lista.map(a => a.dni_expediente), dataHora);
     // Gardar: IMPARTE + presentes (ASISTEN A) + ausentes (FALTAN A)
     const gardar = async () => {
       const presentes = lista.filter(a => estadoDe(estado[a.dni_expediente].modo).presente);
@@ -2469,12 +2482,14 @@
     caixa.innerHTML = `<div class="caixa">
       <p class="suave">${esc(p.nome_proba)} · ${n} intento${n > 1 ? "s" : ""} · en ${esc(u)} · mellor ${esc(p.tipo_de_resultado.mellor_resultado.toLowerCase())}.
       Cada intento gárdase como unha fila. Deixa en branco quen non a fixo.</p>
+      <div class="pd-pechado"></div>
       <div class="tabla-envoltorio"><table>
         <thead><tr><th>Apelidos, Nome</th>${Array.from({ length: n }, (_, i) => `<th class="num">Intento ${i + 1}</th>`).join("")}</tr></thead>
         <tbody>${lista.map(a => `<tr><td>${esc(nomeLista(a))}</td>${Array.from({ length: n }, (_, i) =>
           `<td class="num"><input class="marca" inputmode="decimal" enterkeyhint="next" autocomplete="off" data-a="${esc(a.dni_expediente)}" data-i="${i + 1}" value="${esc(valor(a.dni_expediente, i + 1))}"></td>`).join("")}</tr>`).join("")}</tbody>
       </table></div>
       ${barraGardado("pd-gardado", false)}</div>`;
+    avisoPechado(caixa.querySelector(".pd-pechado"), lista.map(a => a.dni_expediente), data);
     // Só se borran as marcas que xa estaban gardadas e agora quedaron en branco
     const gardadas = new Set(feitas.map(x => x.dni_expediente + "|" + x.n_intento));
     const gardar = async () => {
@@ -2515,9 +2530,11 @@
       <p class="suave" style="margin-top:0">${esc(p.nome_proba)} · ${fmtData(data)} · rúbrica de ${indicadores.length} indicadores. Toca o nivel de cada indicador:
         ${NIVEIS.map((n, i) => `<strong>${i + 1}</strong> ${n.toLowerCase()}`).join(" · ")}. Volve tocar un nivel para quitalo. Quen non a fixo, déixao en branco. Cada toque gárdase só.</p>
       <details><summary>Ver os indicadores</summary><ol>${indicadores.map(i => `<li>${esc(i.descricion)} <span class="suave">(peso ${fmtNum(i.peso)})</span></li>`).join("")}</ol></details>
+      <div class="pd-pechado"></div>
       <div id="rb-corpo"></div>
       ${barraGardado("rb-gardado", false)}</div>`;
     const corpo = $("#rb-corpo");
+    avisoPechado(caixa.querySelector(".pd-pechado"), dnis, data);
     // Gardar: os niveis do día (ACADAN) e a nota da proba (REALIZAN)
     const gardar = async () => {
       const filas = [], notas = [], sen = [];
@@ -2807,6 +2824,8 @@
           }
           const numero = Number(vista), filas = porTrim[numero], udsT = uds.filter(u => u.trimestre === numero);
           const xaPechado = lista.some(a => pechada(a, numero));
+          const senPechar = filas.map((f, i) => ({ f, i })).filter(({ f, i }) => !pechada(lista[i], numero) && f.nota != null);
+          const dataPeche = xaPechado ? lista.map(a => pechada(a, numero)).filter(Boolean)[0].data_peche : null;
           res.innerHTML = `<div class="caixa">
             <p class="suave">${esc(curso)} · ${numero}º trimestre · ${udsT.length} unidades didácticas. A nota de cada UD sae dos seus criterios; a do trimestre, das UD co seu peso. Toca un alumno para ver o detalle por criterio.</p>
             ${udsT.length ? "" : aviso("info", "Este trimestre aínda non ten unidades didácticas. Créaas en Programación didáctica.")}
@@ -2815,43 +2834,55 @@
                 <th class="num">Trimestre</th><th class="num">Final*</th></tr></thead>
               <tbody>${filas.map((f, i) => { const p = pechada(lista[i], numero); return `<tr class="clicable" data-i="${i}"><td>${esc(nomeLista(lista[i]))}${f.uds.some(x => x.adaptado) ? ' <span title="Ten adaptación nalgunha UD">♿</span>' : ""}</td>
                 ${f.uds.map(x => `<td class="num">${notaHTML(x.nota)}${x.rec ? ' <span title="Recuperada">🔁</span>' : x.calc != null && x.calc < 5 ? ' <span title="Pendente de recuperar">⚠</span>' : ""}</td>`).join("")}
-                <td class="num">${p ? notaHTML(Number(p.nota)) + candado(p) + (f.nota != null && Math.abs(f.nota - Number(p.nota)) > 0.005 ? `<br><span class="suave" style="font-size:.75rem">agora ${fmtNum(f.nota)}</span>` : "") : notaHTML(f.nota)}</td>
+                <td class="num">${p ? notaHTML(Number(p.nota)) + candado(p) + (f.nota != null && Math.abs(f.nota - Number(p.nota)) > 0.005 ? `<br><span class="suave" style="font-size:.72rem" title="Cos datos de agora sairía ${fmtNum(f.nota)}, pero a nota pechada non cambia">calculada hoxe ${fmtNum(f.nota)}</span>` : "") : notaHTML(f.nota)}</td>
                 <td class="num">${notaHTML(finalDe(i))}</td></tr>`; }).join("")}</tbody>
             </table></div>
             <p class="suave">* Nota final provisional: media dos trimestres que xa teñen nota (${pesosTxt}). ⚠ = UD por debaixo de 5 sen recuperar · 🔁 = recuperada.</p>
             ${(() => { const pend = filas.flatMap((f, i) => f.uds.filter(x => !x.rec && x.calc != null && x.calc < 5).map(x => ({ i, x })));
               return pend.length ? `<div class="aviso info"><strong>🔁 Pendentes de recuperar (${pend.length})</strong>: ${pend.map(({ i, x }) => `<a href="#" data-ver="${i}">${esc(nomeLista(lista[i]))}</a> (UD ${x.u.numero_ud})`).join(" · ")}. Toca un nome para rexistrar a recuperación.</div>` : ""; })()}
             <div class="caixa" style="background:var(--fondo);margin-bottom:0">
-              <strong>🔒 Pechar o ${numero}º trimestre</strong>
-              <p class="suave" style="margin:6px 0">Ao pechar, a app garda a nota do trimestre de cada alumno/a (a que subirías a XADE)${numero === 3 ? " e tamén a nota final do curso" : ""}. Despois xa non cambia aínda que corrixas algún dato; se queres actualizala, volve pechar.</p>
-              <button class="primario" id="no-pechar">${xaPechado ? "Volver pechar (actualizar as notas gardadas)" : `Pechar o ${numero}º trimestre`}</button>
+              ${xaPechado ? `<strong>🔒 ${numero}º trimestre pechado o ${fmtData(dataPeche)}</strong>
+                <p class="suave" style="margin:6px 0">As notas pechadas xa non cambian, aínda que se corrixa unha lista ou se fagan outras probas: son as que se subiron a XADE.
+                  Se hai que cambiar a nota dun alumno ou alumna (unha reclamación ou un erro), tócao na táboa e usa <strong>Rectificar a nota pechada</strong>.</p>
+                ${senPechar.length ? `<button class="primario" id="no-pechar">Pechar tamén ${senPechar.length} alumno${senPechar.length > 1 ? "s" : ""} que faltan</button>` : ""}`
+              : `<strong>🔒 Pechar o ${numero}º trimestre</strong>
+                <p class="suave" style="margin:6px 0">Faino despois da sesión de avaliación. A app garda a nota do trimestre de cada alumno/a (a que subes a XADE)${numero === 3 ? " e tamén a nota final do curso" : ""}.
+                  Desde ese momento a nota xa non cambia, aínda que se corrixan datos ou se fagan outras probas.</p>
+                <button class="primario" id="no-pechar">Pechar o ${numero}º trimestre</button>`}
               <div id="no-pechar-msx"></div>
             </div>
           </div><div id="no-detalle"></div>`;
           const bp = $("#no-pechar");
-          bp.addEventListener("click", async () => {
-            if (bp.dataset.seguro !== "1") { bp.dataset.seguro = "1"; bp.textContent = `Seguro? Gárdanse as notas de ${filas.filter(f => f.nota != null).length} alumnos/as. Toca outra vez`; return; }
+          if (bp) bp.addEventListener("click", async () => {
+            if (bp.dataset.seguro !== "1") { bp.dataset.seguro = "1"; bp.textContent = `Seguro? Gárdanse as notas de ${senPechar.length} alumnos/as e xa non cambiarán. Toca outra vez`; return; }
             try {
               const data = hoxe();
-              const notasT = filas.map((f, i) => ({ dni_expediente: lista[i].dni_expediente, curso_academico: CURSO_ACADEMICO, numero, nota: f.nota == null ? null : Math.round(f.nota * 100) / 100, data_peche: data })).filter(x => x.nota != null);
+              // só o alumnado que aínda non ten a nota pechada: unha nota pechada nunca se sobrescribe ao pechar
+              const notasT = senPechar.map(({ f, i }) => ({ dni_expediente: lista[i].dni_expediente, curso_academico: CURSO_ACADEMICO, numero, nota: Math.round(f.nota * 100) / 100, data_peche: data }));
               if (!notasT.length) throw new Error("ningún alumno ten aínda nota neste trimestre");
               await q(db.from("nota_trimestre").upsert(notasT));
               let txt = `Pechado: gardadas ${notasT.length} notas do ${numero}º trimestre.`;
               if (numero === 3) {
-                const finaisN = lista.map((a, i) => { const t3 = notasT.find(x => x.dni_expediente === a.dni_expediente);
+                const finaisN = lista.filter(a => !finais.some(x => x.dni_expediente === a.dni_expediente)).map(a => { const i = lista.indexOf(a), t3 = notasT.find(x => x.dni_expediente === a.dni_expediente);
                   const v = mediaPonderada([1, 2].map(n => [notaT(i, n), pesoT(n)]).concat([[t3 ? t3.nota : null, pesoT(3)]]));
                   return v == null ? null : { dni_expediente: a.dni_expediente, curso_academico: CURSO_ACADEMICO, curso, codigo_centro: C, nota: Math.round(v * 100) / 100, data_peche: data }; }).filter(Boolean);
                 if (finaisN.length) await q(db.from("nota_final").upsert(finaisN));
                 txt += ` E ${finaisN.length} notas finais.`;
               }
-              const sen = filas.length - notasT.length;
+              const sen = filas.filter((f, i) => f.nota == null && !pechada(lista[i], numero)).length;
               $("#no-pechar-msx").innerHTML = aviso("ok", txt + (sen ? ` ${sen} alumno/a(s) sen nota quedaron sen pechar.` : ""));
-              setTimeout(calcular, 1200);
+              setTimeout(() => calcular(), 1200);
             } catch (e) { $("#no-pechar-msx").innerHTML = aviso("erro", "Non se pechou: " + e.message); }
           });
           const abrirDetalle = i => {
             const f = filas[i], al = lista[i];
-            $("#no-detalle").innerHTML = `<div class="caixa"><h3 style="margin-top:0">${esc(nomeLista(al))} · ${numero}º trimestre: ${notaHTML(f.nota)}</h3>
+            const pc = pechada(al, numero);
+            $("#no-detalle").innerHTML = `<div class="caixa"><h3 style="margin-top:0">${esc(nomeLista(al))} · ${numero}º trimestre: ${pc ? notaHTML(Number(pc.nota)) + " 🔒" : notaHTML(f.nota)}</h3>
+              ${pc ? `<div class="aviso info">🔒 Nota pechada o ${fmtData(pc.data_peche)}: <strong>${fmtNum(pc.nota)}</strong>. Non cambia aínda que cambien os datos${f.nota != null && Math.abs(f.nota - Number(pc.nota)) > 0.005 ? ` (cos datos de hoxe sairía ${fmtNum(f.nota)})` : ""}.
+                <details style="margin-top:6px"><summary>Rectificar a nota pechada</summary>
+                  <p style="margin:6px 0">Só para unha reclamación ou un erro, como se fai tamén en XADE. Lembra cambiala alí.</p>
+                  <div class="fila"><div style="flex:0 1 120px"><label>Nota nova</label><input id="rx-nota" inputmode="decimal" value="${fmtNum(pc.nota)}"></div>
+                  <div style="flex:0 0 auto"><button id="rx-gardar">Gardar a rectificación</button></div></div><div id="rx-msx"></div></details></div>` : ""}
               <div class="accions" style="margin-top:0"><button id="no-informe">🖨️ Informe para titorías (PDF)</button></div>
               ${f.uds.map(x => { const fallan = x.criterios.filter(c => c.nota != null && c.nota < 5), recuperar = x.rec || (x.calc != null && x.calc < 5);
                 return `<div style="border-top:1px solid var(--borde);padding-top:10px;margin-top:10px">
@@ -2872,6 +2903,14 @@
                       </div><div class="msx"></div></form></div>`}
               </div>`; }).join("") || '<p class="suave">Sen unidades didácticas neste trimestre.</p>'}</div>`;
             $("#no-informe").addEventListener("click", () => imprimirInforme(i).catch(e => alert("Non se puido facer o informe: " + e.message)));
+            const rx = $("#rx-gardar");
+            if (rx) rx.addEventListener("click", async () => {
+              const nota = aNumero($("#rx-nota").value);
+              if (isNaN(nota) || nota < 0 || nota > 10) { $("#rx-msx").innerHTML = aviso("erro", "A nota ten que estar entre 0 e 10."); return; }
+              if (!seguro(rx, "Seguro? Toca outra vez para rectificar")) return;
+              try { await q(db.from("nota_trimestre").update({ nota, data_peche: hoxe() }).eq("dni_expediente", al.dni_expediente).eq("curso_academico", CURSO_ACADEMICO).eq("numero", numero)); calcular(i); }
+              catch (e) { $("#rx-msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
+            });
             $("#no-detalle").querySelectorAll(".f-rec").forEach(fm => fm.addEventListener("submit", async ev => {
               ev.preventDefault(); const fd = Object.fromEntries(new FormData(fm)), nota = aNumero(fd.nota);
               try {

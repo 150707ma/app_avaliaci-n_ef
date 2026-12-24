@@ -53,6 +53,7 @@ está ao día; responder só "Listo" e o estado das tres conexións.
   e `supabase/datos_unidades_didacticas.sql` (UD, criterios oficiais, pesos e probas prácticas),
   `supabase/datos_ferramentas.sql` (horario, calendario 2026-27, rúbrica de voleibol e incidencias),
   `supabase/datos_evolucion.sql` (avaliación inicial de setembro na Course Navette, para ver a evolución).
+- v19: trimestres pechados protexidos: pechar só garda o alumnado sen nota pechada (nunca sobrescribe), rectificación individual no detalle do alumno, aviso 🔒 ao corrixir lista, marcas ou rúbrica dun trimestre pechado.
 - v18: busca rápida de alumno no inicio → ficha (#ficha: contacto, trimestre, últimas sesións, evolución nas probas, incidencias); roles para lesionados/exentos na lista segundo o tipo de UD; importar alumnado pegando a listaxe de XADE; calendario mensual do grupo en Programación; Notas → "🏃 Evolución nas probas físicas"; Curso → ⑤ copiar a programación ao curso seguinte (ou do anterior).
 - XADE (v17): Notas → "📝 XADE · trimestre/final": nota enteira na orde de XADE, cualificación (ESO 1-10 con texto; BAC 0-10), regra de redondeo gardada no dispositivo (avaliacionEF.redondeo).
 - Móbil e tablet (v16): lista en tarxetas no móbil (táboa desde 1000 px), gardado automático na lista, marcas e rúbrica, cola sen cobertura en localStorage (avaliacionEF.cola) que se envía soa, service worker public/sw.js (app e últimos datos sen rede; bórrase ao Saír), botóns de 44 px en pantallas táctiles, Intro pasa ao seguinte nas marcas.
