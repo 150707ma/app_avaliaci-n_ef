@@ -126,6 +126,11 @@
     @media (prefers-color-scheme: dark) { .niveis button.activo { color: #0d1a20; } }
     .texto-legal h3 { margin-top: 16px; } .texto-legal p, .texto-legal li { line-height: 1.45; }
     .pe a { color: var(--suave); }
+    .caixa.agora { border-left: 6px solid var(--acento); }
+    .caixa.agora.en-curso { border-left-color: #1f9d55; }
+    .configuracion summary { cursor: pointer; }
+    .configuracion .ligazons { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 16px; margin-top: 10px; }
+    .configuracion .ligazons a { text-decoration: none; padding: 6px 0; }
     .cabeceira .botons { display: flex; gap: 6px; flex-shrink: 0; }
     /* Documentos para imprimir ou gardar en PDF (programación, informe do alumno, estatísticas) */
     #impresion { display: none; }
@@ -163,7 +168,7 @@
     <div id="contido"></div>
 
     <div class="pe">
-      <span>Grupo 30 · Versión 11 · <a href="#privacidade">Protección de datos</a></span>
+      <span>Grupo 30 · Versión 12 · <a href="#privacidade">Protección de datos</a></span>
       <span id="estado">Comprobando a conexión cos datos…</span>
     </div>
   </main>
@@ -219,16 +224,17 @@
 
   // ---------- AXUDA dentro de cada pantalla ----------
   const AXUDA = {
-    clase: `<ol><li>Escolle o grupo. A data e a hora son as de agora (cámbiaas só para revisar outro día).</li>
+    clase: `<ol><li>O grupo xa vén escollido: é a clase que tes agora segundo a programación (ou a seguinte de hoxe). A data e a hora son as de agora; cámbiaas só para revisar outro día.</li>
       <li>A app busca soa a sesión programada: unidade didáctica, número de sesión, obxectivo, lugar e criterios que avalías hoxe coa observación.</li>
       <li><strong>Pasar lista e avaliar</strong>: por defecto todo está ben, toca só as excepcións. O botón de estado vai cambiando: presente → lesionado/a → exento/a → falta xustificada → falta sen xustificar.</li>
       <li>Garda. Podes volver e corrixir cando queiras.</li>
+      <li>Se a sesión é de avaliación, a folla da proba (marcas ou rúbrica) aparece debaixo da lista: non hai que ir a outra pantalla.</li>
       <li>Se pasa algo (un conflito, un accidente, material roto) rexístrao en <strong>⚠️ Incidencias</strong>.</li></ol>`,
     "probas-dia": `<ol><li>Se hoxe hai unha sesión de avaliación programada, a folla ábrese soa.</li>
       <li>Probas con marca (tempo, distancia, repeticións): escribe cada intento; a nota sae do baremo segundo idade e sexo.</li>
       <li>Probas con rúbrica: toca o nivel de cada indicador (1 non conseguido · 2 en proceso · 3 conseguido · 4 excelente) e a nota calcúlase soa.</li>
       <li>Quen non a fixo, déixao en branco: aparecerá en ⏳ Pendentes.</li></ol>`,
-    notas: `<ol><li>Escolle grupo e trimestre e preme <strong>Calcular</strong>. Cada nota sae dos criterios de avaliación de cada UD, co instrumento da programación.</li>
+    notas: `<ol><li>Ábrese co grupo da túa última clase e o trimestre actual, xa calculados. Cada nota sae dos criterios de avaliación de cada UD, co instrumento da programación.</li>
       <li>Toca un alumno para ver de onde sae a nota, rexistrar unha <strong>recuperación</strong> ou imprimir o <strong>informe para titorías</strong>.</li>
       <li><strong>Pechar o trimestre</strong> garda as notas (as que subirías a XADE).</li>
       <li><strong>Estatísticas</strong>: medias, aprobados e criterios con máis dificultade, para a memoria do departamento.</li></ol>`,
@@ -525,23 +531,104 @@
   }
 
   // =====================================================================
-  // MENÚ
+  // QUE CLASE TOCA AGORA: co que está programado (CLASES DIARIAS) e a hora do dispositivo
+  // Clase en curso (empezou hai menos de 60 min) → se non, a seguinte de hoxe → se non, a última de hoxe.
+  // =====================================================================
+  const DURACION_CLASE = 60;
+  const minutosDe = dh => Number(dh.slice(11, 13)) * 60 + Number(dh.slice(14, 16));
+  async function clasesDeHoxe(gs) {
+    if (!gs.length) return [];
+    return q(db.from("clases_diarias").select("*").eq("codigo_centro", CENTRO()).in("grupo", gs)
+      .gte("data_hora", hoxe() + "T00:00:00").lte("data_hora", hoxe() + "T23:59:59").order("data_hora"));
+  }
+  function claseQueToca(doDia) {
+    const agora = minutosDe(agoraLocal() + ":00");
+    const enCurso = doDia.find(c => minutosDe(c.data_hora) <= agora && agora < minutosDe(c.data_hora) + DURACION_CLASE);
+    if (enCurso) return { c: enCurso, cando: "agora" };
+    const seguinte = doDia.find(c => minutosDe(c.data_hora) > agora);
+    if (seguinte) return { c: seguinte, cando: "seguinte" };
+    return doDia.length ? { c: doDia[doDia.length - 1], cando: "xa" } : null;
+  }
+
+  // =====================================================================
+  // INICIO: a clase que toca (un toque para pasar lista) e catro botóns
   // =====================================================================
   function pantallaMenu() {
     $("#subtitulo").textContent = saudo() + " Que imos facer hoxe?";
-    contido.innerHTML = `<div id="guia"></div><div id="avisos"></div>
+    contido.innerHTML = `<div id="guia"></div><div id="agora"></div><div id="pendentes-aviso"></div><div id="avisos"></div>
       <nav class="menu" aria-label="Menú principal">
-        <a class="boton-menu principal" href="#clase"><div class="icona">📋</div><strong>Clase de hoxe</strong><span>Pasar lista e avaliar os 7 ítems diarios</span></a>
-        <a class="boton-menu principal" href="#probas-dia"><div class="icona">⏱️</div><strong>Día de probas</strong><span>Marcas, intentos e rúbricas</span></a>
-        <a class="boton-menu principal" href="#programacion"><div class="icona">📚</div><strong>Programación didáctica</strong><span>Unidades didácticas, criterios, horario e sesións</span></a>
-        <a class="boton-menu principal" href="#notas"><div class="icona">📊</div><strong>Notas</strong><span>Por criterio e UD, recuperacións, informes e estatísticas</span></a>
-        <a class="boton-menu" href="#pendentes"><div class="icona">⏳</div><strong>Pendentes</strong><span>Sesións sen pasar lista e probas sen facer</span></a>
-        <a class="boton-menu" href="#alumnado"><div class="icona">👥</div><strong>Alumnado</strong><span>Alumnos e grupos de cada curso</span></a>
-        <a class="boton-menu" href="#probas"><div class="icona">🏃</div><strong>Probas e baremos</strong><span>Que se mide, como e que nota dá</span></a>
-        <a class="boton-menu" href="#curso"><div class="icona">📅</div><strong>Curso e calendario</strong><span>Trimestres, cursos, pesos e días non lectivos</span></a>
-      </nav>`;
+        <a class="boton-menu principal" href="#clase"><div class="icona">📋</div><strong>Hoxe</strong><span>Pasar lista, avaliar e rexistrar a proba do día</span></a>
+        <a class="boton-menu principal" href="#notas"><div class="icona">📊</div><strong>Notas</strong><span>Calculadas soas por criterio, UD e trimestre</span></a>
+        <a class="boton-menu principal" href="#programacion"><div class="icona">📚</div><strong>Programación</strong><span>Unidades didácticas, criterios, horario e sesións</span></a>
+        <a class="boton-menu principal" href="#alumnado"><div class="icona">👥</div><strong>Alumnado</strong><span>Grupos, alumnos e profesorado de prácticas</span></a>
+      </nav>
+      <details class="caixa configuracion"><summary><strong>⚙️ Configuración</strong> <span class="suave">· o que se prepara a principio de curso</span></summary>
+        <div class="ligazons">
+          <a href="#probas">🏃 Probas, baremos e rúbricas</a>
+          <a href="#curso">📅 Curso, trimestres e días non lectivos</a>
+          <a href="#probas-dia">⏱️ Rexistrar marcas doutro día</a>
+          <a href="#pendentes">⏳ Pendentes de avaliar</a>
+          <a href="#perfil">👤 O meu perfil</a>
+          <a href="#privacidade">🔒 Protección de datos</a>
+        </div>
+      </details>`;
     primeirosPasos();
+    pintarAgora();
+    avisoPendentes();
     avisosAlumnado();
+  }
+
+  // 🟢 A clase que toca: abre a lista directamente (destino → Clase de hoxe)
+  async function pintarAgora() {
+    const caixa = $("#agora");
+    try {
+      const gs = await grupos(); if (!gs.length) return;
+      const doDia = await clasesDeHoxe(gs);
+      let toca = claseQueToca(doDia);
+      if (!toca || toca.cando === "xa") {
+        const prox = await q(db.from("clases_diarias").select("*").eq("codigo_centro", CENTRO()).in("grupo", gs).gt("data_hora", agoraLocal() + ":00").order("data_hora").limit(1));
+        if (prox.length) toca = { c: prox[0], cando: "outro" };   // hoxe xa non quedan: a próxima é outro día
+        else if (!toca) return;
+      }
+      const c = toca.c;
+      const ud = consulta => consulta.eq("curso_academico", c.curso_academico).eq("curso", c.curso).eq("codigo_centro", c.codigo_centro).eq("numero_ud", c.numero_ud);
+      const [udR, sesUD, feitas] = await Promise.all([
+        q(ud(db.from("unidade_didactica").select("numero_ud, titulo"))),
+        q(ud(db.from("clases_diarias").select("data_hora")).eq("grupo", c.grupo).order("data_hora")),
+        doDia.length ? q(db.from("asisten_a").select("grupo, data_hora").eq("codigo_centro", CENTRO()).in("grupo", gs).gte("data_hora", hoxe() + "T00:00:00").lte("data_hora", hoxe() + "T23:59:59").limit(1000)) : []
+      ]);
+      const u = udR[0], nSes = sesUD.findIndex(x => x.data_hora === c.data_hora) + 1;
+      const avaliada = (g, dh) => feitas.some(x => x.grupo === g && x.data_hora === dh);
+      const titulo = { agora: "🟢 Agora tes clase", seguinte: "⏭️ Seguinte clase de hoxe", xa: "✅ Última clase de hoxe", outro: "📅 Próxima clase" }[toca.cando];
+      const proba = c.obxectivo.startsWith("Avaliación: ") ? c.obxectivo.slice("Avaliación: ".length) : "";
+      caixa.innerHTML = `<div class="caixa agora ${toca.cando === "agora" ? "en-curso" : ""}">
+        <p class="suave" style="margin:0 0 4px">${titulo}${toca.cando === "outro" ? ` · ${diaSemana(c.data_hora)} ${fmtData(c.data_hora)}` : ""}</p>
+        <h3 style="margin:0">${fmtHora(c.data_hora)} · ${esc(c.grupo)} <span class="suave" style="font-weight:400">· 📍 ${esc(c.lugar)}</span></h3>
+        <p style="margin:6px 0">${u ? `📚 UD ${u.numero_ud} · ${esc(u.titulo)} · sesión ${nSes} de ${sesUD.length}<br>` : ""}🎯 ${esc(c.obxectivo)}
+          ${proba ? `<br>⏱️ <strong>Hoxe hai proba: ${esc(proba)}</strong> (a folla de marcas aparece debaixo da lista)` : ""}</p>
+        ${toca.cando !== "outro" ? `<div class="accions" style="margin-top:6px"><button class="primario" id="ag-ir">📋 ${avaliada(c.grupo, c.data_hora) ? "Revisar a lista" : "Pasar lista agora"}</button></div>` : ""}
+        ${doDia.length > 1 ? `<p class="suave" style="margin:10px 0 0">Hoxe: ${doDia.map(x => `<a href="#" data-ag="${esc(x.grupo)}|${x.data_hora}">${fmtHora(x.data_hora)} ${esc(x.grupo)}${avaliada(x.grupo, x.data_hora) ? " ✓" : ""}</a>`).join(" · ")}</p>` : ""}
+      </div>`;
+      const ir = (grupo, data_hora) => { destino = { tipo: "clase", grupo, data_hora }; location.hash = "#clase"; };
+      const b = $("#ag-ir"); if (b) b.addEventListener("click", () => ir(c.grupo, c.data_hora));
+      caixa.querySelectorAll("[data-ag]").forEach(a => a.addEventListener("click", ev => { ev.preventDefault(); const [g, dh] = a.dataset.ag.split("|"); ir(g, dh); }));
+    } catch (e) { caixa.innerHTML = ""; }
+  }
+
+  // ⏳ Aviso no inicio: sesións do trimestre que xa pasaron e non teñen a lista pasada
+  async function avisoPendentes() {
+    const caixa = $("#pendentes-aviso");
+    try {
+      const gs = await grupos(); if (!gs.length) return;
+      const tri = await q(db.from("trimestre").select("*").eq("curso_academico", CURSO_ACADEMICO).lte("data_inicio", hoxe()).order("numero", { ascending: false }).limit(1));
+      if (!tri.length) return;
+      const desde = tri[0].data_inicio + "T00:00:00", ata = (agoraLocal() < tri[0].data_fin + "T23:59" ? agoraLocal() : tri[0].data_fin + "T23:59") + ":00";
+      const C = CENTRO(), rango = t => todas(() => db.from(t).select("grupo, data_hora").eq("codigo_centro", C).in("grupo", gs).gte("data_hora", desde).lte("data_hora", ata));
+      const [ses, asi, fal] = await Promise.all([rango("clases_diarias"), rango("asisten_a"), rango("faltan_a")]);
+      const feitas = new Set([...asi, ...fal].map(x => x.grupo + "|" + x.data_hora));
+      const sen = ses.filter(x => !feitas.has(x.grupo + "|" + x.data_hora)).length;
+      caixa.innerHTML = sen ? `<div class="aviso info">⏳ Tes <strong>${sen} sesión${sen > 1 ? "s" : ""} sen pasar lista</strong> neste trimestre. <a href="#pendentes">Ver o pendente (sesións e probas)</a></div>` : "";
+    } catch (e) { caixa.innerHTML = ""; }
   }
 
   // AVISOS: alumnado con 3 ou máis faltas sen xustificar ou coa avaliación diaria media por debaixo de 5 no trimestre actual
@@ -1467,17 +1554,22 @@
       corpo.className = "";
       if (!gs.length) return semGrupos(corpo);
       let ir = destino && destino.tipo === "clase" ? destino : null; destino = null;
+      // Sen destino: a clase que toca agora (ou a seguinte de hoxe) xa vén escollida
+      const toca = ir ? null : claseQueToca(await clasesDeHoxe(gs));
+      const grupoDef = ir ? ir.grupo : toca ? toca.c.grupo : gs[0];
+      const dataDef = ir ? ir.data_hora.slice(0, 16) : toca && toca.cando === "seguinte" ? toca.c.data_hora.slice(0, 16) : agoraLocal();
       corpo.innerHTML = `
         <div class="caixa">
           <div class="fila">
-            <div><label>Grupo</label><select id="cl-grupo">${opcions(gs, ir && ir.grupo)}</select></div>
-            <div><label>Data e hora</label><input id="cl-data" type="datetime-local" value="${ir ? ir.data_hora.slice(0, 16) : agoraLocal()}"></div>
+            <div><label>Grupo</label><select id="cl-grupo">${opcions(gs, grupoDef)}</select></div>
+            <div><label>Data e hora</label><input id="cl-data" type="datetime-local" value="${dataDef}"></div>
           </div>
           <div id="cl-sesion" style="margin-top:12px"></div>
         </div>
-        <div id="cl-lista"></div>`;
+        <div id="cl-lista"></div>
+        <div id="cl-proba"></div>`;
       const buscar = async () => {
-        $("#cl-lista").innerHTML = "";
+        $("#cl-lista").innerHTML = ""; $("#cl-proba").innerHTML = "";
         const grupo = $("#cl-grupo").value, dt = $("#cl-data").value;
         const caixa = $("#cl-sesion");
         if (!dt) { caixa.innerHTML = ""; return; }
@@ -1501,12 +1593,21 @@
             🎯 ${esc(sesion.obxectivo)} · <span class="etiqueta">${esc(sesion.tipo_de_clase)}</span> · 📍 ${esc(sesion.lugar)}</div>
             ${critD.length ? `<p class="suave" style="margin:6px 0">👀 Hoxe avalías con observación diaria: ${critD.map(c => `<strong>${esc(c.codigo_criterio)}</strong> ${esc(c.criterio_avaliacion.descricion)} (${fmtNum(c.peso)} %)`).join(" · ")}</p>` : ""}
             ${doDia.length > 1 ? `<p class="suave">Este día hai ${doDia.length} sesións deste grupo; collín a máis próxima á hora indicada.</p>` : ""}
-            <div class="accions"><button class="primario" id="cl-avaliar">Pasar lista e avaliar</button>
-              ${sesion.obxectivo.startsWith("Avaliación: ") && !sesion.obxectivo.endsWith("Exame teórico") ? '<a class="btn" href="#probas-dia" style="text-decoration:none">⏱️ Ir ao día de probas</a>' : ""}</div>
+            <div class="accions"><button class="primario" id="cl-avaliar">Pasar lista e avaliar</button></div>
             <div id="cl-inc"></div>`;
           $("#cl-avaliar").addEventListener("click", () => avaliarClase(grupo, sesion.data_hora));
           pintarIncidencias(grupo, sesion.data_hora);
           if (ir) { ir = null; avaliarClase(grupo, sesion.data_hora); }
+          // Sesión de avaliación ("Avaliación: <proba>"): a folla de marcas ou rúbrica vai na mesma pantalla
+          if (sesion.obxectivo.startsWith("Avaliación: ")) {
+            const nome = sesion.obxectivo.slice("Avaliación: ".length);
+            const [pr, lista] = await Promise.all([q(db.from("probas").select("*, tipo_de_resultado(*)").eq("nome_proba", nome)), alumnosDoGrupo(grupo)]);
+            if (pr.length) {
+              const zona = $("#cl-proba");
+              zona.innerHTML = `<h3 style="margin:18px 0 8px">⏱️ Proba de hoxe: ${esc(nome)}</h3><div id="cl-proba-folla"></div>`;
+              await folhaProba($("#cl-proba-folla"), pr[0], lista, sesion.data_hora.slice(0, 10));
+            }
+          }
         } else {
           const curso = await cursoDoGrupo(grupo), uds = curso ? await udsDoCurso(curso) : [];
           const udDef = await udPorDefecto(grupo, dt + ":00", uds);
@@ -1694,35 +1795,7 @@
         const caixa = $("#pd-lista");
         try {
           const lista = await alumnosDoGrupo(grupo);
-          const indicadores = await q(db.from("indicador").select("*").eq("nome_proba", p.nome_proba).order("numero_indicador"));
-          if (indicadores.length) return folhaRubrica(caixa, p, indicadores, lista, data);
-          const feitas = lista.length ? await q(db.from("realizan").select("*").eq("nome_proba", p.nome_proba).eq("data", data).in("dni_expediente", lista.map(a => a.dni_expediente))) : [];
-          const n = p.intentos_permitidos, u = p.tipo_de_resultado.unidade;
-          const valor = (dni, i) => { const r = feitas.find(x => x.dni_expediente === dni && x.n_intento === i); return r ? r.marca : ""; };
-          caixa.innerHTML = `<div class="caixa">
-            <p class="suave">${esc(p.nome_proba)} · ${n} intento${n > 1 ? "s" : ""} · en ${esc(u)} · mellor ${esc(p.tipo_de_resultado.mellor_resultado.toLowerCase())}.
-            Cada intento gárdase como unha fila. Deixa en branco quen non a fixo.</p>
-            <div class="tabla-envoltorio"><table>
-              <thead><tr><th>Apelidos, Nome</th>${Array.from({ length: n }, (_, i) => `<th class="num">Intento ${i + 1}</th>`).join("")}</tr></thead>
-              <tbody>${lista.map(a => `<tr><td>${esc(nomeLista(a))}</td>${Array.from({ length: n }, (_, i) =>
-                `<td class="num"><input class="marca" inputmode="decimal" data-a="${esc(a.dni_expediente)}" data-i="${i + 1}" value="${esc(valor(a.dni_expediente, i + 1))}"></td>`).join("")}</tr>`).join("")}</tbody>
-            </table></div>
-            <div class="accions"><button class="primario" id="pd-gardar">Gardar marcas</button></div>
-            <div id="pd-msx"></div></div>`;
-          $("#pd-gardar").addEventListener("click", async () => {
-            const gardar = [], borrar = [];
-            caixa.querySelectorAll("input.marca").forEach(inp => {
-              const v = inp.value.trim().replace(",", ".");
-              const fila = { dni_expediente: inp.dataset.a, nome_proba: p.nome_proba, data, n_intento: Number(inp.dataset.i) };
-              if (v === "") borrar.push(fila); else gardar.push({ ...fila, marca: Number(v) });
-            });
-            try {
-              if (gardar.some(f => isNaN(f.marca))) throw new Error("hai algunha marca que non é un número");
-              if (gardar.length) await q(db.from("realizan").upsert(gardar));
-              for (const f of borrar) await q(db.from("realizan").delete().match(f));
-              $("#pd-msx").innerHTML = aviso("ok", `Gardadas ${gardar.length} marcas.`);
-            } catch (e) { $("#pd-msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
-          });
+          await folhaProba(caixa, p, lista, data);
         } catch (e) { erroEn(caixa, e); }
       });
       if (ir) { $("#pd-grupo").value = ir.grupo; $("#pd-proba").value = ir.proba; $("#pd-abrir").click(); }
@@ -1731,6 +1804,40 @@
         escoller(deHoxe.slice().sort((a, b) => Math.abs(min(fmtHora(a.data_hora)) - min(agora)) - Math.abs(min(fmtHora(b.data_hora)) - min(agora)))[0]);
       }
     } catch (e) { erroEn(corpo, e); }
+  }
+
+  // ⏱️ FOLLA DE MARCAS dunha proba nun día (REALIZAN). Se a proba ten rúbrica, abre a folla de rúbrica.
+  // Úsase no Día de probas e dentro da Clase de hoxe cando a sesión é de avaliación.
+  async function folhaProba(caixa, p, lista, data) {
+    const indicadores = await q(db.from("indicador").select("*").eq("nome_proba", p.nome_proba).order("numero_indicador"));
+    if (indicadores.length) return folhaRubrica(caixa, p, indicadores, lista, data);
+    const feitas = lista.length ? await q(db.from("realizan").select("*").eq("nome_proba", p.nome_proba).eq("data", data).in("dni_expediente", lista.map(a => a.dni_expediente))) : [];
+    const n = p.intentos_permitidos, u = p.tipo_de_resultado.unidade;
+    const valor = (dni, i) => { const r = feitas.find(x => x.dni_expediente === dni && x.n_intento === i); return r ? r.marca : ""; };
+    caixa.innerHTML = `<div class="caixa">
+      <p class="suave">${esc(p.nome_proba)} · ${n} intento${n > 1 ? "s" : ""} · en ${esc(u)} · mellor ${esc(p.tipo_de_resultado.mellor_resultado.toLowerCase())}.
+      Cada intento gárdase como unha fila. Deixa en branco quen non a fixo.</p>
+      <div class="tabla-envoltorio"><table>
+        <thead><tr><th>Apelidos, Nome</th>${Array.from({ length: n }, (_, i) => `<th class="num">Intento ${i + 1}</th>`).join("")}</tr></thead>
+        <tbody>${lista.map(a => `<tr><td>${esc(nomeLista(a))}</td>${Array.from({ length: n }, (_, i) =>
+          `<td class="num"><input class="marca" inputmode="decimal" data-a="${esc(a.dni_expediente)}" data-i="${i + 1}" value="${esc(valor(a.dni_expediente, i + 1))}"></td>`).join("")}</tr>`).join("")}</tbody>
+      </table></div>
+      <div class="accions"><button class="primario" id="pd-gardar">Gardar marcas</button></div>
+      <div id="pd-msx"></div></div>`;
+    $("#pd-gardar").addEventListener("click", async () => {
+      const gardar = [], borrar = [];
+      caixa.querySelectorAll("input.marca").forEach(inp => {
+        const v = inp.value.trim().replace(",", ".");
+        const fila = { dni_expediente: inp.dataset.a, nome_proba: p.nome_proba, data, n_intento: Number(inp.dataset.i) };
+        if (v === "") borrar.push(fila); else gardar.push({ ...fila, marca: Number(v) });
+      });
+      try {
+        if (gardar.some(f => isNaN(f.marca))) throw new Error("hai algunha marca que non é un número");
+        if (gardar.length) await q(db.from("realizan").upsert(gardar));
+        for (const f of borrar) await q(db.from("realizan").delete().match(f));
+        $("#pd-msx").innerHTML = aviso("ok", `Gardadas ${gardar.length} marcas.`);
+      } catch (e) { $("#pd-msx").innerHTML = aviso("erro", "Non se gardou: " + e.message); }
+    });
   }
 
   // 📋 FOLLA DE RÚBRICA: cada alumno/a, un nivel (1-4) por indicador → ACADAN; a nota da proba gárdase en REALIZAN
@@ -1890,20 +1997,23 @@
       if (!gs.length) return semGrupos(corpo);
       const tri = await q(db.from("trimestre").select("*").eq("curso_academico", CURSO_ACADEMICO).order("numero"));
       const actual = (tri.filter(t => t.data_inicio <= hoxe()).pop() || tri[0] || { numero: 1 }).numero;
+      // Por defecto, o grupo da última clase que xa pasou (o que o profe acaba de ter)
+      const ultima = await q(db.from("clases_diarias").select("grupo").eq("codigo_centro", CENTRO()).in("grupo", gs).lte("data_hora", agoraLocal() + ":00").order("data_hora", { ascending: false }).limit(1));
+      const grupoDef = ultima.length ? ultima[0].grupo : gs[0];
       corpo.innerHTML = `
         <div class="caixa">
           <div class="fila">
-            <div><label>Grupo</label><select id="no-grupo">${opcions(gs)}</select></div>
+            <div><label>Grupo</label><select id="no-grupo">${opcions(gs, grupoDef)}</select></div>
             <div><label>Que queres ver</label><select id="no-trim">
               ${[1, 2, 3].map(n => `<option value="${n}" ${n === actual ? "selected" : ""}>${n}º trimestre</option>`).join("")}
               <option value="final">Nota final (os 3 trimestres)</option>
               <option value="estat">📈 Estatísticas do grupo (memoria)</option></select></div>
           </div>
-          <div class="accions"><button class="primario" id="no-calc">Calcular notas</button></div>
-          <p class="suave" style="margin-bottom:0">Camiño da nota: 👀 diaria, 🏃 probas físicas e 📝 escritas → criterios de avaliación → unidade didáctica → trimestre → nota final.</p>
+          <p class="suave" style="margin-bottom:0">As notas calcúlanse soas ao cambiar de grupo ou de vista. Camiño da nota: 👀 diaria, 🏃 probas físicas e 📝 escritas → criterios de avaliación → unidade didáctica → trimestre → nota final.</p>
         </div>
         <div id="no-res"></div>`;
-      $("#no-calc").addEventListener("click", () => calcular());
+      $("#no-grupo").addEventListener("change", () => calcular());
+      $("#no-trim").addEventListener("change", () => calcular());
       async function calcular(reabrir) {
         const grupo = $("#no-grupo").value, vista = $("#no-trim").value, res = $("#no-res");
         res.innerHTML = `<div class="caixa suave">Calculando…</div>`;
@@ -2081,6 +2191,7 @@
           if (reabrir != null && filas[reabrir]) abrirDetalle(reabrir);
         } catch (e) { erroEn(res, e); }
       }
+      calcular();
     } catch (e) { erroEn(corpo, e); }
   }
 
