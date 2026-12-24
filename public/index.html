@@ -230,6 +230,47 @@
       margin: 12px -16px -16px; padding: 10px 16px; background: var(--tarxeta); border-top: 1px solid var(--borde); border-radius: 0 0 14px 14px; font-size: .9rem; }
     .estado-g.ok { color: var(--ok); } .estado-g.medio { color: var(--medio); } .estado-g.erro { color: var(--erro); }
     .medio { color: var(--medio); }
+    .cal-cab { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 8px; }
+    .cal { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+    .cal-sem { text-align: center; font-size: .75rem; font-weight: 700; color: var(--suave); }
+    .cal-dia { min-height: 64px; border: 1px solid var(--borde); border-radius: 8px; padding: 3px; display: flex; flex-direction: column; gap: 3px; background: var(--tarxeta); min-width: 0; }
+    .cal-dia.baleiro { border: 0; background: none; }
+    .cal-dia.hoxe { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento-suave); }
+    .cal-dia.non-lectivo { background: var(--fondo); }
+    .cal-dia .num { font-size: .75rem; font-weight: 700; color: var(--suave); }
+    .cal-dia .motivo { font-size: .62rem; color: var(--suave); line-height: 1.15; overflow: hidden; }
+    .cal-ses { border: 0; border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--texto);
+      font-size: .7rem; padding: 2px 4px; border-radius: 4px; text-align: left; min-height: 0 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 480px) { .cal-ses span { display: none; } }
+    .cal-lenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: .8rem; }
+    .cal-lenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+    .taboa-import input { min-width: 110px; padding: 6px 8px; font-size: .85rem; }
+    .taboa-import input.baleiro { border-color: var(--erro); background: var(--erro-suave); }
+    .roles { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--medio-suave); }
+    .roles .rol { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px dashed var(--borde); font-size: .9rem; }
+    .roles .rol:last-of-type { border-bottom: 0; }
+    .roles .rol-txt { font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+    .busca { position: relative; margin: -4px 0 14px; }
+    .busca input { border-radius: 14px; padding: 12px 14px; background: var(--tarxeta); }
+    .busca-lista { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; background: var(--tarxeta); border: 1px solid var(--borde);
+      border-radius: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .12); overflow: hidden; }
+    .busca-lista a { display: flex; justify-content: space-between; gap: 10px; padding: 12px 14px; text-decoration: none; color: var(--texto); border-bottom: 1px solid var(--borde); }
+    .busca-lista a:last-child { border-bottom: 0; }
+    .busca-lista a span { color: var(--suave); font-size: .85rem; white-space: nowrap; }
+    .contacto .btn { flex: 1 1 200px; text-decoration: none; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ini-datos > div { background: var(--fondo); border-radius: 14px; padding: 10px 12px; }
+    .ini-datos > div b { display: block; font-size: 1.5rem; font-weight: 800; }
+    .ini-datos > div span { font-size: .78rem; color: var(--suave); }
+    .dias-ficha { display: flex; gap: 5px; flex-wrap: wrap; }
+    .dias-ficha .dia { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-size: .85rem; font-weight: 700; }
+    .dia.ben { background: var(--ok-suave); color: var(--ok); } .dia.lesion { background: var(--medio-suave); color: var(--medio); }
+    .dia.falta { background: var(--erro-suave); color: var(--erro); } .dia.sen { background: var(--fondo); color: var(--suave); }
+    .evol-fila { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--borde); }
+    .evol-fila:last-child { border-bottom: 0; }
+    .graf-evol { flex-shrink: 0; }
+    .graf-evol .liña { fill: none; stroke: var(--acento); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .graf-evol .liña5 { stroke: var(--borde); stroke-dasharray: 3 3; }
+    .graf-evol .punto { fill: var(--acento); }
     .taboa-xade td.xade { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; }
     .taboa-xade td { padding-top: 6px; padding-bottom: 6px; }
     .configuracion summary { cursor: pointer; }
@@ -272,7 +313,7 @@
     <div id="contido"></div>
 
     <div class="pe">
-      <span>Grupo 30 · Versión 17 · <a href="#privacidade">Protección de datos</a></span>
+      <span>Grupo 30 · Versión 18 · <a href="#privacidade">Protección de datos</a></span>
       <span id="cola" class="medio"></span>
       <span id="estado">Comprobando a conexión cos datos…</span>
     </div>
@@ -747,6 +788,7 @@
         <h2>${saudoHora}, ${esc(profeActual.nome.split(" ")[0])}</h2>
         <p>${esc(centroActual ? `${centroActual.nome} · ${centroActual.concello}` : "")}</p>
       </div>
+      <div class="busca"><input id="busca" type="search" placeholder="🔍 Buscar un alumno ou alumna…" autocomplete="off" aria-label="Buscar alumno"><div id="busca-res"></div></div>
       <div id="guia"></div>
       <div id="agora"></div>
       <div class="ini-datos">
@@ -772,6 +814,7 @@
           <a href="#privacidade">🔒 Protección de datos</a>
         </div>
       </details>`;
+    activarBusca();
     $("#dato-avisos").addEventListener("click", ev => { ev.preventDefault(); const det = $("#avisos details"); if (det) { det.open = true; det.scrollIntoView({ behavior: "smooth", block: "start" }); } });
     primeirosPasos();
     pintarPeriodo();
@@ -790,6 +833,110 @@
     } catch (e) { }
   }
   const pónDato = (id, valor, clase) => { const a = $("#" + id); if (!a) return; a.querySelector("b").textContent = valor; a.className = clase || ""; };
+
+  // 🔍 BUSCA RÁPIDA: escribes parte do nome (sen importar acentos) e abre a ficha do alumno/a
+  const sinAcentos = t => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  let meusAlumnos = null;
+  async function cargarMeusAlumnos() {
+    if (!meusAlumnos) meusAlumnos = (await q(db.from("rexistra").select("grupo, alumnos(*)").eq("curso_academico", CURSO_ACADEMICO).eq("dni_profe", profeActual.dni)))
+      .map(r => ({ ...r.alumnos, grupo: r.grupo })).sort(porApelidos);
+    return meusAlumnos;
+  }
+  function activarBusca() {
+    const inp = $("#busca"), res = $("#busca-res");
+    inp.addEventListener("input", async () => {
+      const t = sinAcentos(inp.value.trim());
+      if (t.length < 2) { res.innerHTML = ""; return; }
+      const todos = await cargarMeusAlumnos();
+      const atopados = todos.filter(a => sinAcentos(`${a.nome} ${a.apelidos} ${a.apelidos}, ${a.nome}`).includes(t)).slice(0, 8);
+      res.innerHTML = atopados.length ? `<div class="busca-lista">${atopados.map(a => `<a href="#" data-ficha="${esc(a.dni_expediente)}"><strong>${esc(nomeLista(a))}</strong><span>${esc(a.grupo)}</span></a>`).join("")}</div>`
+        : `<div class="busca-lista"><span class="suave" style="padding:10px 12px;display:block">Ningún alumno ou alumna co nome "${esc(inp.value)}".</span></div>`;
+      res.querySelectorAll("[data-ficha]").forEach(l => l.addEventListener("click", ev => { ev.preventDefault(); destino = { tipo: "ficha", dni: l.dataset.ficha }; location.hash = "#ficha"; }));
+    });
+  }
+
+  // 📈 EVOLUCIÓN NUNHA PROBA: unha marca por día (a que conta) e a súa nota; o primeiro e o último día compáranse
+  function evolucionProba(rea, proba, baremo, alumno) {
+    const porDia = {};
+    rea.forEach(r => { (porDia[r.data] = porDia[r.data] || []).push(Number(r.marca)); });
+    return Object.keys(porDia).sort().map(d => { const marca = marcaQueConta(porDia[d], proba); return { data: d, marca, nota: notaDaProba(marca, proba, baremo, alumno, d) }; });
+  }
+  // Gráfico pequeno (SVG) das notas dunha proba ao longo do curso
+  function graficoEvolucion(puntos, ancho = 180, alto = 46) {
+    const v = puntos.filter(p => p.nota != null); if (v.length < 2) return "";
+    const x = i => 6 + i * (ancho - 12) / (v.length - 1), y = n => alto - 6 - n / 10 * (alto - 12);
+    return `<svg class="graf-evol" width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}" role="img" aria-label="Evolución da nota">
+      <line x1="0" x2="${ancho}" y1="${y(5)}" y2="${y(5)}" class="liña5"/>
+      <polyline points="${v.map((p, i) => `${x(i)},${y(p.nota)}`).join(" ")}" class="liña"/>
+      ${v.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.nota)}" r="3.5" class="punto"><title>${fmtData(p.data)}: ${fmtNum(p.marca)} → ${fmtNum(p.nota)}</title></circle>`).join("")}</svg>`;
+  }
+  const mellora = (proba, ini, fin) => { if (ini == null || fin == null || ini === fin) return 0; const menor = proba.tipo_de_resultado.mellor_resultado === "Menor"; return (menor ? fin < ini : fin > ini) ? 1 : -1; };
+
+  // 👤 FICHA DO ALUMNO/A: todo o importante nunha pantalla (para chamadas das familias, titorías…)
+  async function pantallaFicha() {
+    const dni = destino && destino.tipo === "ficha" ? destino.dni : null; destino = null;
+    pantalla("👤 Ficha do alumno/a", `<div id="fi-corpo" class="suave">Cargando…</div>`);
+    const corpo = $("#fi-corpo");
+    try {
+      const todos = await cargarMeusAlumnos(), a = todos.find(x => x.dni_expediente === dni);
+      if (!a) { corpo.innerHTML = aviso("info", "Busca o alumno ou alumna desde o inicio (🔍)."); return; }
+      const tri = await q(db.from("trimestre").select("*").eq("curso_academico", CURSO_ACADEMICO).lte("data_inicio", hoxe()).order("numero", { ascending: false }).limit(1));
+      const t = tri[0], desde = t ? t.data_inicio + "T00:00:00" : "2000-01-01", ata = t ? t.data_fin + "T23:59:59" : "2100-01-01", C = CENTRO();
+      const [ses, asi, fal, rea, probas, baremo, inc, adap] = await Promise.all([
+        todas(() => db.from("clases_diarias").select("data_hora").eq("codigo_centro", C).eq("grupo", a.grupo).gte("data_hora", desde).lte("data_hora", agoraLocal() + ":00").order("data_hora")),
+        todas(() => db.from("asisten_a").select("*").eq("dni_expediente", dni).gte("data_hora", desde).lte("data_hora", ata)),
+        todas(() => db.from("faltan_a").select("*").eq("dni_expediente", dni).gte("data_hora", desde).lte("data_hora", ata)),
+        todas(() => db.from("realizan").select("*").eq("dni_expediente", dni).order("data")),
+        q(db.from("probas").select("*, tipo_de_resultado(*)")), todas(() => db.from("baremo").select("*")),
+        q(db.from("implican").select("incidencia(*)").eq("dni_expediente", dni)),
+        q(db.from("adaptacion").select("*").eq("dni_expediente", dni).eq("curso_academico", CURSO_ACADEMICO))
+      ]);
+      const pasada = new Set(ses.map(x => x.data_hora));
+      asi.splice(0, asi.length, ...asi.filter(x => pasada.has(x.data_hora))); fal.splice(0, fal.length, ...fal.filter(x => pasada.has(x.data_hora)));
+      const diaria = asi.length ? asi.reduce((sm, x) => sm + ITEMS.reduce((ss, [k]) => ss + x[k], 0), 0) / (asi.length * MAX_DIARIA) * 10 : null;
+      const ultimas = ses.slice(-10).map(sx => { const as = asi.find(x => x.data_hora === sx.data_hora), fa = fal.find(x => x.data_hora === sx.data_hora);
+        const [c, tt] = as ? (as.practica === "Normal" ? ["ben", "✓"] : ["lesion", as.practica === "Lesionado/a" ? "🩹" : "E"]) : fa ? ["falta", fa.tipo_de_falta === "Xustificada" ? "X" : "✗"] : ["sen", "·"];
+        return `<span class="dia ${c}" title="${fmtDataHora(sx.data_hora)}${as ? " · " + as.practica : fa ? " · falta " + fa.tipo_de_falta.toLowerCase() : " · sen lista"}">${tt}</span>`; }).join("");
+      const idade = Math.floor((new Date(hoxe()) - new Date(a.data_nacemento)) / (365.25 * 864e5));
+      const fisicas = [...new Set(rea.map(r => r.nome_proba))].map(n => probas.find(p => p.nome_proba === n)).filter(p => p && p.tipo === "Física" && p.medida !== "Puntuación")
+        .map(p => ({ p, ev: evolucionProba(rea.filter(r => r.nome_proba === p.nome_proba), p, baremo, a) }));
+      corpo.className = "";
+      corpo.innerHTML = `
+        <div class="caixa">
+          <h3 style="margin:0">${esc(nomeLista(a))}</h3>
+          <p class="suave" style="margin:4px 0 10px">${esc(a.grupo)} · ${idade} anos · ${esc(a.sexo)} · ${esc(a.dni_expediente)}</p>
+          <div class="fila contacto">
+            <a class="btn" href="tel:${esc(String(a.telefono).replace(/\s/g, ""))}">📞 ${esc(a.telefono)}</a>
+            <a class="btn" href="mailto:${esc(a.correo)}">✉️ ${esc(a.correo)}</a>
+          </div>
+          <p class="suave" style="margin:8px 0 0;font-size:.85rem">📍 ${esc(a.enderezo)}</p>
+        </div>
+        <div class="caixa">
+          <h3 style="margin-top:0">${t ? t.numero + "º trimestre" : "Este curso"}</h3>
+          <div class="ini-datos" style="margin:0 0 10px">
+            <div><b>${asi.length}/${ses.length}</b><span>asistencias</span></div>
+            <div><b class="${fal.filter(f => f.tipo_de_falta === "Sen xustificar").length >= AVISO.faltasSen ? "erro" : ""}">${fal.length}</b><span>faltas (${fal.filter(f => f.tipo_de_falta === "Sen xustificar").length} sen xustificar)</span></div>
+            <div><b class="${diaria != null && diaria < 5 ? "erro" : "ok"}">${diaria == null ? "—" : fmtNum(diaria, 1)}</b><span>avaliación diaria</span></div>
+          </div>
+          <p class="suave" style="margin:0 0 4px;font-size:.85rem">Últimas sesións (✓ presente · 🩹 lesionado/a · E exento/a · X falta xustificada · ✗ sen xustificar)</p>
+          <div class="dias-ficha">${ultimas || '<span class="suave">Aínda sen sesións.</span>'}</div>
+          ${adap.length ? `<p style="margin:10px 0 0">♿ Con adaptación en: ${adap.map(x => `UD ${x.numero_ud} (diaria ${fmtNum(x.porcentaxe_diaria)} %, físicas ${fmtNum(x.porcentaxe_fisicas)} %, escritas ${fmtNum(x.porcentaxe_escritas)} %)`).join(" · ")}</p>` : ""}
+          <div class="accions"><button class="primario" id="fi-notas">📊 Notas, recuperacións e informe</button><button id="fi-editar">✏️ Cambiar os seus datos</button></div>
+        </div>
+        <div class="caixa">
+          <h3 style="margin-top:0">📈 Evolución nas probas físicas</h3>
+          ${fisicas.length ? fisicas.map(({ p, ev }) => { const ini = ev[0], fin = ev[ev.length - 1], m = ev.length > 1 ? mellora(p, ini.marca, fin.marca) : 0;
+            return `<div class="evol-fila"><div><strong>${esc(p.nome_proba)}</strong><br><span class="suave" style="font-size:.85rem">
+              ${ev.length > 1 ? `${fmtData(ini.data)}: ${fmtNum(ini.marca)} ${esc(p.tipo_de_resultado.unidade)} → ${fmtData(fin.data)}: ${fmtNum(fin.marca)} ${esc(p.tipo_de_resultado.unidade)}
+                <span class="${m > 0 ? "ok" : m < 0 ? "erro" : ""}">${m > 0 ? "▲ mellora" : m < 0 ? "▼ empeora" : "= igual"}</span>`
+                : `${fmtData(ini.data)}: ${fmtNum(ini.marca)} ${esc(p.tipo_de_resultado.unidade)} (nota ${fmtNum(ini.nota)}) · aínda só unha medición`}</span></div>${graficoEvolucion(ev)}</div>`; }).join("")
+            : '<p class="suave">Aínda non ten probas físicas rexistradas.</p>'}
+        </div>
+        ${inc.length ? `<div class="caixa"><h3 style="margin-top:0">⚠️ Incidencias</h3><ul style="margin:0">${inc.map(x => x.incidencia).sort((x, y) => x.data_hora.localeCompare(y.data_hora)).map(x => `<li>${fmtData(x.data_hora)} · <strong>${esc(x.tipo)}</strong>: ${esc(x.descricion)}</li>`).join("")}</ul></div>` : ""}`;
+      $("#fi-notas").addEventListener("click", () => { destino = { tipo: "notas", grupo: a.grupo, dni }; location.hash = "#notas"; });
+      $("#fi-editar").addEventListener("click", () => { history.pushState(null, "", "#alumnado"); pantallaAlumnado(a.grupo); });
+    } catch (e) { erroEn(corpo, e); }
+  }
 
   // 🟢 A clase que toca: abre a lista directamente (destino → Clase de hoxe)
   async function pintarAgora() {
@@ -962,6 +1109,7 @@
   // ALUMNADO  (ALUMNOS, REXISTRA) e unirse a un grupo do centro
   // =====================================================================
   async function pantallaAlumnado(grupoSel) {
+    meusAlumnos = null;   // a busca rápida volve cargar o alumnado (por se houbo altas ou baixas)
     pantalla("👥 Alumnado", `<div id="al-corpo" class="suave">Cargando…</div>`, "alumnado");
     const corpo = $("#al-corpo");
     try {
@@ -975,6 +1123,7 @@
           <div class="fila">
             <div><label for="al-grupo">Os teus grupos (${CURSO_ACADEMICO})</label><select id="al-grupo">${opcions(gs, grupoSel)}</select></div>
             <div style="flex:0 0 auto"><button class="primario" id="al-novo">+ Engadir alumno/a</button></div>
+            <div style="flex:0 0 auto"><button id="al-importar">📥 Importar de XADE</button></div>
           </div>
         </div>
         <div id="al-form"></div>
@@ -1000,6 +1149,7 @@
         </div>`;
       $("#al-grupo").addEventListener("change", e => pantallaAlumnado(e.target.value));
       $("#al-novo").addEventListener("click", () => formAlumno(null, grupoSel, gs));
+      $("#al-importar").addEventListener("click", () => importarAlumnado(grupoSel, gs));
       corpo.querySelectorAll("tr[data-dni]").forEach(tr => tr.addEventListener("click", () => formAlumno(lista.find(a => a.dni_expediente === tr.dataset.dni), grupoSel, gs)));
       const ub = $("#un-boton");
       if (ub) ub.addEventListener("click", async () => {
@@ -1008,7 +1158,7 @@
           if (!correo) throw new Error("escribe o correo do profe");
           const n = await q(db.rpc("engadir_profe_ao_grupo", { p_correo: correo, p_grupo: grupoSel, p_curso: CURSO_ACADEMICO, p_funcion: $("#un-funcion").value }));
           $("#un-msx").innerHTML = aviso("ok", `Feito: ${correo} xa ve ${grupoSel}${n ? ` (${n} alumnos/as novos para el/ela)` : ""}.`);
-          setTimeout(() => pantallaAlumnado(grupoSel), 1500);
+          setTimeout(() => { if (location.hash === "#alumnado") pantallaAlumnado(grupoSel); }, 1500);
         } catch (e) { $("#un-msx").innerHTML = aviso("erro", "Non se puido: " + e.message); }
       });
       corpo.querySelectorAll("[data-quitar-profe]").forEach(a => a.addEventListener("click", async ev => {
@@ -1018,6 +1168,80 @@
         catch (e) { $("#un-msx").innerHTML = aviso("erro", "Non se puido: " + e.message); }
       }));
     } catch (e) { erroEn(corpo, e); }
+  }
+
+  // 📥 IMPORTAR DE XADE: pégase a listaxe do grupo (copiada de XADE ou dunha folla de cálculo) e créase todo o alumnado dunha vez.
+  // A app recoñece cada dato pola súa forma (DNI, data, correo, teléfono, sexo, "Apelidos, Nome"). Antes de crear, vese a táboa
+  // para completar o que falte: na base de datos todos os datos do alumno son obrigatorios.
+  function lerListaxe(texto) {
+    const datas = v => { const m = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/); if (!m) return null; const a = m[3].length === 2 ? (Number(m[3]) > 30 ? "19" : "20") + m[3] : m[3]; return `${a}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; };
+    return texto.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+      const campos = (l.includes("\t") ? l.split("\t") : l.includes(";") ? l.split(";") : l.split(/\s{2,}/)).map(x => x.trim()).filter(Boolean);
+      const f = { dni_expediente: "", nome: "", apelidos: "", data_nacemento: "", correo: "", telefono: "", enderezo: "", sexo: "" };
+      const restos = [];
+      campos.forEach((c, i) => {
+        const sen = c.replace(/\s/g, "");
+        if (i === 0 && /^\d{1,3}[.)]?$/.test(c)) return;                                   // número de orde da listaxe
+        if (!f.data_nacemento && datas(c)) f.data_nacemento = datas(c);
+        else if (!f.correo && /@/.test(c)) f.correo = c;
+        else if (!f.dni_expediente && /^[XYZ]?\d{7,8}[A-Z]$/i.test(sen)) f.dni_expediente = sen.toUpperCase();
+        else if (!f.telefono && /^(\+34)?[6789]\d{8}$/.test(sen)) f.telefono = sen;
+        else if (!f.dni_expediente && /^\d{4,}$/.test(sen)) f.dni_expediente = sen;          // nº de expediente
+        else if (!f.sexo && /^(h|m|home|muller|mulher|masculino|feminino|v|f)$/i.test(c)) f.sexo = /^(h|home|masculino|v)$/i.test(c) ? "Home" : "Muller";
+        else restos.push(c);
+      });
+      restos.forEach(c => {
+        if (!f.apelidos && c.includes(",")) { const [ap, ...no] = c.split(","); f.apelidos = ap.trim(); f.nome = no.join(",").trim(); }
+        else if (/\d/.test(c) || /\b(r[úu]a|avda|avenida|lugar|praza|camiño|n\.?º)\b/i.test(c)) f.enderezo = f.enderezo ? f.enderezo + ", " + c : c;
+        else if (!f.apelidos) f.apelidos = c;
+        else if (!f.nome) f.nome = c;
+        else f.enderezo = f.enderezo ? f.enderezo + ", " + c : c;
+      });
+      return f;
+    });
+  }
+  function importarAlumnado(grupoActual, gs) {
+    const caixa = $("#al-form");
+    const CAMPOS = [["apelidos", "Apelidos"], ["nome", "Nome"], ["dni_expediente", "DNI / Nº exp."], ["data_nacemento", "Nacemento"], ["sexo", "Sexo"], ["correo", "Correo"], ["telefono", "Teléfono"], ["enderezo", "Enderezo"]];
+    caixa.innerHTML = `<div class="caixa">
+      <h3 style="margin-top:0">📥 Importar alumnado de XADE</h3>
+      <p class="suave">En XADE abre a listaxe do grupo, selecciona as filas e cópiaas (Ctrl+C ou ⌘C). Pégaas aquí: unha liña por alumno ou alumna.
+        Tamén vale unha folla de cálculo copiada. A app recoñece cada dato pola súa forma; na táboa seguinte podes completar ou corrixir o que falte.</p>
+      <div class="fila"><div><label>Grupo</label><input id="im-grupo" list="lista-grupos-im" required value="${esc(grupoActual || "")}" placeholder="p. ex. 1º ESO A"><datalist id="lista-grupos-im">${gs.map(g => `<option value="${esc(g)}">`).join("")}</datalist></div></div>
+      <label>Listaxe pegada</label>
+      <textarea id="im-texto" rows="7" placeholder="1	Barreiro Rey, Laura	12345678Z	03/04/2013	M	familia@correo.gal	600123456	Rúa do Sol 3, Lugo"></textarea>
+      <div class="accions"><button class="primario" id="im-ler">Ver o que se vai importar</button><button id="im-cancelar">Cancelar</button></div>
+      <div id="im-prev"></div></div>`;
+    $("#im-cancelar").addEventListener("click", () => caixa.innerHTML = "");
+    $("#im-ler").addEventListener("click", () => {
+      const filas = lerListaxe($("#im-texto").value), prev = $("#im-prev");
+      if (!filas.length) { prev.innerHTML = aviso("erro", "Non hai ningunha liña para importar."); return; }
+      prev.innerHTML = `<p class="suave">${filas.length} alumnos/as. As celas en vermello están baleiras: complétaas (todos os datos son obrigatorios). As filas incompletas non se importan.</p>
+        <div class="tabla-envoltorio"><table class="taboa-import"><thead><tr>${CAMPOS.map(([, t]) => `<th>${t}</th>`).join("")}</tr></thead>
+        <tbody>${filas.map((f, i) => `<tr>${CAMPOS.map(([k]) => `<td><input data-f="${i}" data-k="${k}" value="${esc(f[k])}" class="${f[k] ? "" : "baleiro"}" ${k === "data_nacemento" ? 'type="date"' : ""}${k === "sexo" ? ' list="sexos-im"' : ""}></td>`).join("")}</tr>`).join("")}</tbody></table></div>
+        <datalist id="sexos-im"><option value="Muller"><option value="Home"></datalist>
+        <div class="accions"><button class="primario" id="im-ok">Importar ao grupo</button></div><div id="im-msx"></div>`;
+      prev.querySelectorAll("input[data-k]").forEach(inp => inp.addEventListener("input", () => inp.classList.toggle("baleiro", !inp.value.trim())));
+      $("#im-ok").addEventListener("click", async () => {
+        const grupo = $("#im-grupo").value.trim(), msx = $("#im-msx");
+        if (!grupo) { msx.innerHTML = aviso("erro", "Escribe o grupo."); return; }
+        prev.querySelectorAll("input[data-k]").forEach(inp => { filas[inp.dataset.f][inp.dataset.k] = inp.value.trim(); });
+        const completas = filas.filter(f => CAMPOS.every(([k]) => f[k]) && ["Muller", "Home"].includes(f.sexo));
+        if (!completas.length) { msx.innerHTML = aviso("erro", "Ningunha fila está completa (o sexo ten que ser Muller ou Home)."); return; }
+        msx.innerHTML = aviso("info", "Importando…");
+        let ok = 0; const erros = [];
+        for (const f of completas) {
+          const { error } = await db.from("alumnos").insert({ ...f, codigo_centro: CENTRO() });
+          if (error && error.code !== "23505") { erros.push(`${f.apelidos}, ${f.nome}: ${error.message}`); continue; }
+          const r = await db.from("rexistra").upsert({ dni_profe: profeActual.dni, dni_expediente: f.dni_expediente, curso_academico: CURSO_ACADEMICO, grupo });
+          if (r.error) erros.push(`${f.apelidos}, ${f.nome}: ${/row-level security/i.test(r.error.message) ? "xa o ten outro profe (pídelle que te engada ao grupo)" : r.error.message}`); else ok++;
+        }
+        msx.innerHTML = aviso(erros.length ? "info" : "ok", `Importados ${ok} de ${filas.length} alumnos/as en ${esc(grupo)}.${filas.length - completas.length ? ` ${filas.length - completas.length} fila(s) incompletas non se importaron.` : ""}`)
+          + (erros.length ? aviso("erro", erros.map(esc).join("<br>")) : "");
+        if (ok) setTimeout(() => { if (location.hash === "#alumnado") pantallaAlumnado(grupo); }, 2500);
+      });
+    });
+    caixa.scrollIntoView({ behavior: "smooth" });
   }
 
   function formAlumno(a, grupoActual, gs) {
@@ -1252,6 +1476,34 @@
     } catch (e) { erroEn(caixa, e); }
   }
 
+  // 📋 COPIAR A PROGRAMACIÓN dun curso académico a outro (a programación faise unha vez e reutilízase)
+  const cursoSeguinte = c => { const a = Number(c.slice(0, 4)) + 1; return `${a}-${String(a + 1).slice(2)}`; };
+  const cursoAnterior = c => { const a = Number(c.slice(0, 4)) - 1; return `${a}-${String(a + 1).slice(2)}`; };
+  const unAnoDespois = (d, n = 1) => d ? `${Number(d.slice(0, 4)) + n}${d.slice(4)}` : d;
+  async function copiarProgramacion(orixe, dest, conHorario) {
+    const C = CENTRO(), dif = Number(dest.slice(0, 4)) - Number(orixe.slice(0, 4));
+    const ler = (t, centro = true) => { let c = db.from(t).select("*").eq("curso_academico", orixe); if (centro) c = c.eq("codigo_centro", C); return todas(() => c); };
+    const [tri, ava, con, uds, crit, per] = await Promise.all([ler("trimestre", false), ler("avaliacion"), ler("conten"), ler("unidade_didactica"), ler("avaliase_con"), ler("pertencen_a")]);
+    if (!uds.length) throw new Error(`en ${orixe} non hai unidades didácticas que copiar`);
+    const pon = filas => filas.map(f => ({ ...f, curso_academico: dest }));
+    const engadir = async (t, filas, onConflict) => { if (filas.length) await q(db.from(t).upsert(filas, { onConflict, ignoreDuplicates: true })); return filas.length; };
+    // a orde importa: primeiro o que outras táboas necesitan (trimestres e cursos), despois as UD e o que depende delas
+    await engadir("trimestre", tri.map(t => ({ ...t, curso_academico: dest, data_inicio: unAnoDespois(t.data_inicio, dif), data_fin: unAnoDespois(t.data_fin, dif) })), "curso_academico,numero");
+    await engadir("avaliacion", ava.map(a => ({ ...a, curso_academico: dest, data_avaliacion_final: unAnoDespois(a.data_avaliacion_final, dif) })), "curso_academico,curso,codigo_centro");
+    await engadir("conten", pon(con), "curso_academico,numero,curso,codigo_centro");
+    const nU = await engadir("unidade_didactica", pon(uds), "curso_academico,curso,codigo_centro,numero_ud");
+    const nC = await engadir("avaliase_con", pon(crit), "curso_academico,curso,codigo_centro,numero_ud,codigo_criterio");
+    const nP = await engadir("pertencen_a", pon(per), "nome_proba,curso_academico,curso,codigo_centro,numero_ud");
+    let nH = 0;
+    if (conHorario) {
+      const hor = await todas(() => db.from("horario").select("*").eq("curso_academico", orixe).eq("codigo_centro", C));
+      // só se pode gardar o horario dos grupos que xa teñas no curso de destino (as regras de acceso compróbano)
+      const gsDest = new Set((await q(db.from("rexistra").select("grupo").eq("curso_academico", dest).eq("dni_profe", profeActual.dni))).map(r => r.grupo));
+      nH = await engadir("horario", pon(hor.filter(h => gsDest.has(h.grupo))), "curso_academico,grupo,codigo_centro,dia_semana,hora_inicio");
+    }
+    return `${nU} unidades didácticas, ${nC} criterios, ${nP} probas en UD, ${tri.length} trimestres e ${ava.length} cursos` + (conHorario ? `, ${nH} horas de horario` : "");
+  }
+
   // =====================================================================
   // CURSO E TRIMESTRES  (TRIMESTRE, AVALIACIÓN, CONTÉN) — do meu centro
   // =====================================================================
@@ -1322,6 +1574,23 @@
           </div><div class="msx"></div></form>
         </div>
 `;
+      corpo.insertAdjacentHTML("beforeend", `<div class="caixa">
+          <h3 style="margin-top:0">⑤ Preparar o curso seguinte</h3>
+          <p class="suave">Copia a programación de <strong>${CURSO_ACADEMICO}</strong> a <strong>${cursoSeguinte(CURSO_ACADEMICO)}</strong>: trimestres (coas mesmas datas un ano despois, para revisalas), cursos e pesos,
+            e as unidades didácticas cos seus criterios, pesos, mínimos e probas. As sesións non se copian: en setembro prográmanse soas co horario (⚡).
+            O que xa exista no curso seguinte non se toca. A app cambia de curso soa o 1 de setembro.</p>
+          <label class="check"><input type="checkbox" id="cp-horario"> Copiar tamén o horario dos meus grupos (se o ano que vén se chaman igual)</label>
+          <div class="accions"><button id="cp-seg">📋 Copiar a ${cursoSeguinte(CURSO_ACADEMICO)}</button>
+            <button id="cp-ant" class="pequeno">Copiar de ${cursoAnterior(CURSO_ACADEMICO)} a este curso</button></div><div id="cp-msx"></div>
+        </div>`);
+      const copiar = async (b, orixe, dest) => {
+        if (!seguro(b, `Seguro? Copiar de ${orixe} a ${dest}`)) return;
+        $("#cp-msx").innerHTML = aviso("info", "Copiando…");
+        try { const n = await copiarProgramacion(orixe, dest, $("#cp-horario").checked); $("#cp-msx").innerHTML = aviso("ok", `Copiado a ${dest}: ${n}.`); }
+        catch (e) { $("#cp-msx").innerHTML = aviso("erro", "Non se puido copiar: " + e.message); }
+      };
+      $("#cp-seg").addEventListener("click", ev => copiar(ev.target, CURSO_ACADEMICO, cursoSeguinte(CURSO_ACADEMICO)));
+      $("#cp-ant").addEventListener("click", ev => copiar(ev.target, cursoAnterior(CURSO_ACADEMICO), CURSO_ACADEMICO));
       $("#f-nl").addEventListener("submit", async ev => {
         ev.preventDefault(); const fm = ev.target, f = Object.fromEntries(new FormData(fm));
         try {
@@ -1426,6 +1695,7 @@
           </div><div class="msx"></div></form>
           <p class="suave" style="margin-bottom:0">Co horario, cada unidade prográmase soa: abre a UD e usa <strong>⚡ Programar automaticamente</strong>.</p>
         </div>
+        <details class="caixa" id="pg-cal-caixa"><summary><strong>📅 Calendario de ${esc(grupoSel)}</strong> <span class="suave">· as sesións de cada mes cunha cor por UD</span></summary><div id="pg-cal"></div></details>
         ${[1, 2, 3].map(t => { const l = uds.filter(u => u.trimestre === t); const sp = l.reduce((s, u) => s + Number(u.peso_ud), 0);
           return `<div class="caixa"><h3 style="margin-top:0">${t}º trimestre ${l.length ? `<span class="suave" style="font-weight:400;font-size:.85rem">· pesos ${fmtNum(sp)} %</span>` : ""}</h3>
           ${l.length ? `<div class="tabla-envoltorio"><table><thead><tr><th>UD</th><th class="num">Sesións ${esc(grupoSel)}</th><th class="num">Peso</th><th class="num">Criterios</th></tr></thead><tbody>
@@ -1446,6 +1716,7 @@
         <div id="pg-ud"></div>`;
       $("#pg-grupo").addEventListener("change", e => pantallaProgramacion(e.target.value));
       $("#pg-pdf").addEventListener("click", () => imprimirProgramacion(curso).catch(e => alert("Non se puido facer o PDF: " + e.message)));
+      $("#pg-cal-caixa").addEventListener("toggle", ev => { if (ev.target.open && !$("#pg-cal").innerHTML) calendarioGrupo(grupoSel, curso, uds); });
       $("#f-hor").addEventListener("submit", async ev => {
         ev.preventDefault(); const fm = ev.target, f = Object.fromEntries(new FormData(fm));
         try { await q(db.from("horario").upsert({ curso_academico: CURSO_ACADEMICO, grupo: grupoSel, codigo_centro: CENTRO(), dia_semana: Number(f.dia), hora_inicio: f.hora, lugar: f.lugar.trim() })); pantallaProgramacion(grupoSel); }
@@ -1768,6 +2039,44 @@
     } catch (e) { erroEn(caixa, e); }
   }
 
+  // 📅 CALENDARIO DO GRUPO: un mes por pantalla (luns a venres), cada sesión coa cor da súa UD;
+  // os días non lectivos en gris co motivo; tocar unha sesión ábrea (sen pasar lista) para preparala ou revisala
+  const CORES_UD = ["#2b8a9e", "#e07b39", "#7b61c9", "#2f9e5b", "#c94f7c", "#b58b1b", "#3f6fd1", "#8a5a44", "#1d9e9a", "#d0453a", "#5b8c2a", "#9c4fb8"];
+  async function calendarioGrupo(grupo, curso, uds) {
+    const caixa = $("#pg-cal");
+    caixa.innerHTML = `<p class="suave">Cargando…</p>`;
+    try {
+      const [ses, nl] = await Promise.all([
+        todas(() => db.from("clases_diarias").select("data_hora, numero_ud, obxectivo, lugar").eq("codigo_centro", CENTRO()).eq("grupo", grupo).order("data_hora")),
+        q(db.from("dias_non_lectivos").select("*").eq("codigo_centro", CENTRO()))]);
+      let mes = hoxe().slice(0, 7);
+      const pintar = () => {
+        const [a, m] = mes.split("-").map(Number), primeiro = new Date(a, m - 1, 1, 12), dias = new Date(a, m, 0).getDate();
+        const celas = [];
+        let oco = (primeiro.getDay() + 6) % 7; if (oco > 4) oco = 0;                     // luns = 0
+        for (let i = 0; i < oco; i++) celas.push('<div class="cal-dia baleiro"></div>');
+        const enMes = new Set();
+        for (let d = 1; d <= dias; d++) {
+          const dt = new Date(a, m - 1, d, 12), ds = `${mes}-${String(d).padStart(2, "0")}`;
+          if (dt.getDay() === 0 || dt.getDay() === 6) continue;
+          const nonL = nl.find(x => ds >= x.data_inicio && ds <= x.data_fin), doDia = ses.filter(x => x.data_hora.startsWith(ds));
+          doDia.forEach(x => enMes.add(x.numero_ud));
+          celas.push(`<div class="cal-dia ${nonL ? "non-lectivo" : ""} ${ds === hoxe() ? "hoxe" : ""}"><span class="num">${d}</span>
+            ${nonL ? `<span class="motivo">${esc(nonL.motivo)}</span>` : ""}
+            ${doDia.map(x => `<button class="cal-ses" style="--c:${CORES_UD[(x.numero_ud - 1) % CORES_UD.length]}" data-ses="${x.data_hora}" title="${esc(x.obxectivo)}">${fmtHora(x.data_hora)}${x.obxectivo.startsWith("Avaliación: ") ? " ⏱️" : ""}<span> UD ${x.numero_ud}</span></button>`).join("")}</div>`);
+        }
+        caixa.innerHTML = `<div class="cal-cab"><button class="pequeno" id="cal-ant" aria-label="Mes anterior">‹</button><strong>${MESES[m - 1][0].toUpperCase() + MESES[m - 1].slice(1)} ${a}</strong><button class="pequeno" id="cal-seg" aria-label="Mes seguinte">›</button></div>
+          <div class="cal"><div class="cal-sem">L</div><div class="cal-sem">M</div><div class="cal-sem">M</div><div class="cal-sem">X</div><div class="cal-sem">V</div>${celas.join("")}</div>
+          <div class="cal-lenda">${uds.filter(u => enMes.has(u.numero_ud)).map(u => `<span><i style="background:${CORES_UD[(u.numero_ud - 1) % CORES_UD.length]}"></i>UD ${u.numero_ud} · ${esc(u.titulo)}</span>`).join("") || '<span class="suave">Sen sesións este mes.</span>'}
+            <span>⏱️ sesión de avaliación</span></div>`;
+        const mover = n => { const x = new Date(a, m - 1 + n, 1, 12); mes = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}`; pintar(); };
+        $("#cal-ant").addEventListener("click", () => mover(-1)); $("#cal-seg").addEventListener("click", () => mover(1));
+        caixa.querySelectorAll("[data-ses]").forEach(b => b.addEventListener("click", () => { destino = { tipo: "clase", grupo, data_hora: b.dataset.ses, abrir: false }; location.hash = "#clase"; }));
+      };
+      pintar();
+    } catch (e) { erroEn(caixa, e); }
+  }
+
   // 🖨️ PROGRAMACIÓN DIDÁCTICA EN PDF: o documento do departamento, feito cos datos da app
   async function imprimirProgramacion(curso) {
     const C = CENTRO(), doCurso = (t, sel = "*") => db.from(t).select(sel).eq("curso_academico", CURSO_ACADEMICO).eq("codigo_centro", C).eq("curso", curso);
@@ -1985,12 +2294,30 @@
   // Lista da clase. Móbil: unha tarxeta por alumno/a (os 7 ítems ábrense con ✏️). Tablet en horizontal e ordenador: táboa enteira.
   // Cada toque gárdase só (gardado automático); sen cobertura, queda no dispositivo.
   const ANCHO_TABOA = "(min-width: 1000px)";
+  // 🩹 ROLES para o alumnado que hoxe non practica: segundo o tipo de UD, para que participe na clase (LOMLOE: inclusión)
+  // e se poida avaliar a súa actitude coa observación diaria
+  const ROLES = {
+    deporte: ["🟨 Árbitro/a", "📋 Anotador/a do marcador", "📊 Estatístico/a (ficha de observación do xogo)", "🧑‍🏫 Axudante: material e organización dos grupos"],
+    fisica: ["⏱️ Cronometrador/a", "🔢 Contador/a de repeticións", "📝 Rexistro das marcas dos compañeiros", "🔍 Observador/a da técnica (ficha)"],
+    expresion: ["🎵 Responsable da música", "📸 Observador/a da coreografía (ficha)", "🛡️ Axudante de seguridade nas figuras", "🔍 Corrector/a de posturas"],
+    natureza: ["🗺️ Control das balizas", "⏱️ Cronometraxe de saídas e chegadas", "📋 Comprobación das tarxetas de control", "🧭 Axudante na explicación do mapa"],
+    xeral: ["🧑‍🏫 Axudante do profe", "📝 Ficha teórica da unidade", "🔍 Observador/a con ficha", "⏱️ Control do tempo das tarefas"] };
+  const tipoUD = titulo => { const t = sinAcentos(titulo || "");
+    if (/acrosport|expresi|malabar|ritmo|danza|corpo/.test(t)) return "expresion";
+    if (/orientaci|medio natural|espazos|sendeir/.test(t)) return "natureza";
+    if (/condici|adestramento|seguimento|pilates|funcional|coido|saude|primeiros/.test(t)) return "fisica";
+    if (/volei|balon|futbol|badminton|unihockey|rugby|beisbol|datchball|deporte|xogo|palas|raquet/.test(t)) return "deporte";
+    return "xeral"; };
   async function avaliarClase(grupo, dataHora) {
     const caixa = $("#cl-lista");
     caixa.innerHTML = `<div class="caixa suave">Cargando alumnado…</div>`;
     const C = CENTRO();
     const clase = t => db.from(t).select("*").eq("grupo", grupo).eq("codigo_centro", C).eq("data_hora", dataHora);
-    const [lista, feitos, faltas, funcion] = await Promise.all([alumnosDoGrupo(grupo), q(clase("asisten_a")), q(clase("faltan_a")), miñaFuncion(grupo).catch(() => "Titular")]);
+    const [lista, feitos, faltas, funcion, sesR] = await Promise.all([alumnosDoGrupo(grupo), q(clase("asisten_a")), q(clase("faltan_a")), miñaFuncion(grupo).catch(() => "Titular"),
+      q(db.from("clases_diarias").select("curso_academico, curso, codigo_centro, numero_ud").eq("grupo", grupo).eq("codigo_centro", C).eq("data_hora", dataHora)).catch(() => [])]);
+    let tituloUD = "";
+    if (sesR[0]) { const s0 = sesR[0]; const u = await q(db.from("unidade_didactica").select("titulo").eq("curso_academico", s0.curso_academico).eq("curso", s0.curso).eq("codigo_centro", s0.codigo_centro).eq("numero_ud", s0.numero_ud)).catch(() => []); tituloUD = u[0] ? u[0].titulo : ""; }
+    const rolesUD = ROLES[tipoUD(tituloUD)], rolDe = {}; let seguinteRol = 0;
     const xaGardada = feitos.length + faltas.length > 0;
     // Valores por defecto: todo ben, para que o profe só toque as excepcións (entrada rápida).
     const estado = {};
@@ -2007,6 +2334,7 @@
       <p class="suave" style="margin-top:0">${xaGardada ? "Esta clase xa estaba avaliada: podes corrixila." : "Por defecto está todo ben: toca só o que non."}
         Toca o estado para cambialo: presente → lesionado/a → exento/a → falta xustificada → falta sen xustificar. Cada cambio gárdase só.</p>
       <div id="cl-corpo-lista"></div>
+      <div id="cl-roles"></div>
       ${barraGardado("cl-gardado", !xaGardada)}</div>`;
     const corpoLista = $("#cl-corpo-lista");
     // Gardar: IMPARTE + presentes (ASISTEN A) + ausentes (FALTAN A)
@@ -2062,6 +2390,18 @@
       }));
       corpoLista.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", () => { estado[b.dataset.a][b.dataset.k] = Number(b.dataset.v); pintar(); auto.despois(); }));
       corpoLista.querySelectorAll("[data-abrir]").forEach(b => b.addEventListener("click", () => { const d = b.dataset.abrir; abertos.has(d) ? abertos.delete(d) : abertos.add(d); pintar(); }));
+      pintarRoles();
+    };
+    // Cada alumno/a que non practica recibe un rol distinto (e pódese cambiar con 🔄)
+    const pintarRoles = () => {
+      const caixaR = $("#cl-roles"), sen = lista.filter(a => ["Lesionado/a", "Exento/a"].includes(estado[a.dni_expediente].modo));
+      if (!sen.length) { caixaR.innerHTML = ""; return; }
+      sen.forEach(a => { if (rolDe[a.dni_expediente] == null) rolDe[a.dni_expediente] = seguinteRol++; });
+      caixaR.innerHTML = `<div class="roles"><strong>🩹 Hoxe non practican (${sen.length}): roles suxeridos${tituloUD ? ` para ${esc(tituloUD)}` : ""}</strong>
+        ${sen.map(a => `<div class="rol"><span>${esc(nomeLista(a))} <span class="suave">· ${estado[a.dni_expediente].modo.toLowerCase()}</span></span>
+          <span class="rol-txt">${rolesUD[rolDe[a.dni_expediente] % rolesUD.length]} <button class="pequeno" data-rol="${esc(a.dni_expediente)}" aria-label="Outro rol">🔄</button></span></div>`).join("")}
+        <p class="suave" style="margin:6px 0 0;font-size:.82rem">Así participan na sesión e avalías a súa actitude e implicación coa observación diaria, como ao resto.</p></div>`;
+      caixaR.querySelectorAll("[data-rol]").forEach(b => b.addEventListener("click", () => { rolDe[b.dataset.rol]++; pintarRoles(); }));
     };
     mq.onchange = pintar;
     pintar();
@@ -2355,7 +2695,8 @@
       const actual = (tri.filter(t => t.data_inicio <= hoxe()).pop() || tri[0] || { numero: 1 }).numero;
       // Por defecto, o grupo da última clase que xa pasou (o que o profe acaba de ter)
       const ultima = await q(db.from("clases_diarias").select("grupo").eq("codigo_centro", CENTRO()).in("grupo", gs).lte("data_hora", agoraLocal() + ":00").order("data_hora", { ascending: false }).limit(1));
-      const grupoDef = ultima.length ? ultima[0].grupo : gs[0];
+      const irA = destino && destino.tipo === "notas" ? destino : null; destino = null;
+      const grupoDef = irA && gs.includes(irA.grupo) ? irA.grupo : ultima.length ? ultima[0].grupo : gs[0];
       corpo.innerHTML = `
         <div class="caixa">
           <div class="fila">
@@ -2364,6 +2705,7 @@
               ${[1, 2, 3].map(n => `<option value="${n}" ${n === actual ? "selected" : ""}>${n}º trimestre</option>`).join("")}
               <option value="final">Nota final (os 3 trimestres)</option>
               <option value="estat">📈 Estatísticas do grupo (memoria)</option>
+              <option value="evol">🏃 Evolución nas probas físicas</option>
               <optgroup label="📝 Pasar a XADE">${[1, 2, 3].map(n => `<option value="xade${n}">📝 XADE · ${n}º trimestre</option>`).join("")}<option value="xadef">📝 XADE · nota final</option></optgroup></select></div>
           </div>
           <p class="suave" style="margin-bottom:0">As notas calcúlanse soas ao cambiar de grupo ou de vista. Camiño da nota: 👀 diaria, 🏃 probas físicas e 📝 escritas → criterios de avaliación → unidade didáctica → trimestre → nota final.</p>
@@ -2407,6 +2749,36 @@
             const html = estatisticas(curso, grupo, lista, d, porTrim, notaT, finalDe, finais, fal);
             res.innerHTML = `<div class="caixa">${html}<div class="accions"><button class="primario" id="no-imp-est">🖨️ Imprimir ou gardar en PDF (memoria)</button></div></div>`;
             $("#no-imp-est").addEventListener("click", () => imprimir(`Estatísticas de Educación Física · ${grupo}`, html));
+            return;
+          }
+          if (vista === "evol") {
+            // Probas físicas (con baremo, non as prácticas de puntuación) que o grupo fixo
+            const fis = [...new Set(rea.map(r => r.nome_proba))].map(n => probas.find(p => p.nome_proba === n)).filter(p => p && p.tipo === "Física" && p.medida !== "Puntuación")
+              .sort((x, y) => x.nome_proba.localeCompare(y.nome_proba, "gl"));
+            if (!fis.length) { res.innerHTML = `<div class="caixa">${aviso("info", "Este grupo aínda non ten probas físicas rexistradas.")}</div>`; return; }
+            const pintarEvol = nome => {
+              const p = fis.find(x => x.nome_proba === nome), u = p.tipo_de_resultado.unidade;
+              const filasE = lista.map(a => ({ a, ev: evolucionProba(rea.filter(r => r.dni_expediente === a.dni_expediente && r.nome_proba === nome), p, baremo, a) }));
+              const con2 = filasE.filter(f => f.ev.length > 1), datas = [...new Set(rea.filter(r => r.nome_proba === nome).map(r => r.data))].sort();
+              const melloran = con2.filter(f => mellora(p, f.ev[0].marca, f.ev[f.ev.length - 1].marca) > 0).length;
+              const media = arr => arr.length ? arr.reduce((sm, x) => sm + x, 0) / arr.length : null;
+              res.innerHTML = `<div class="caixa">
+                <label>Proba</label><select id="ev-proba">${opcions(fis.map(x => x.nome_proba), nome)}</select>
+                <p class="suave">Mellor resultado: ${esc(p.tipo_de_resultado.mellor_resultado.toLowerCase())} · medicións do grupo: ${datas.map(fmtData).join(", ")}</p>
+                ${con2.length ? `<div class="ini-datos" style="margin:6px 0 12px">
+                    <div><b class="ok">${melloran}/${con2.length}</b><span>melloran</span></div>
+                    <div><b>${fmtNum(media(con2.map(f => f.ev[0].nota).filter(x => x != null)))}</b><span>nota media inicial</span></div>
+                    <div><b>${fmtNum(media(con2.map(f => f.ev[f.ev.length - 1].nota).filter(x => x != null)))}</b><span>nota media final</span></div></div>`
+                  : aviso("info", `Esta proba só se mediu unha vez${datas.length ? ` (${fmtData(datas[0])})` : ""}. Cando se repita (por exemplo, na UD de seguimento da condición física), aquí verás canto mellora cada alumno/a.`)}
+                <div class="tabla-envoltorio"><table><thead><tr><th>Apelidos, Nome</th><th class="num">Inicial</th><th class="num">Última</th><th>Cambio</th><th>Evolución da nota</th></tr></thead>
+                <tbody>${filasE.map(({ a, ev }) => { const ini = ev[0], fin = ev[ev.length - 1], m = ev.length > 1 ? mellora(p, ini.marca, fin.marca) : 0;
+                  return `<tr><td>${esc(nomeLista(a))}</td><td class="num">${ini ? `${fmtNum(ini.marca)} ${esc(u)}<br><span class="suave" style="font-size:.75rem">${fmtData(ini.data)} · ${fmtNum(ini.nota)}</span>` : "—"}</td>
+                    <td class="num">${ev.length > 1 ? `${fmtNum(fin.marca)} ${esc(u)}<br><span class="suave" style="font-size:.75rem">${fmtData(fin.data)} · ${fmtNum(fin.nota)}</span>` : "—"}</td>
+                    <td class="${m > 0 ? "ok" : m < 0 ? "erro" : "suave"}">${ev.length > 1 ? (m > 0 ? "▲ mellora" : m < 0 ? "▼ empeora" : "= igual") : ""}</td>
+                    <td>${graficoEvolucion(ev, 120, 36)}</td></tr>`; }).join("")}</tbody></table></div></div>`;
+              $("#ev-proba").addEventListener("change", e => pintarEvol(e.target.value));
+            };
+            pintarEvol(fis[0].nome_proba);
             return;
           }
           if (vista.startsWith("xade")) {
@@ -2559,6 +2931,7 @@
           res.querySelectorAll("tr[data-i]").forEach(tr => tr.addEventListener("click", () => abrirDetalle(Number(tr.dataset.i))));
           res.querySelectorAll("[data-ver]").forEach(l => l.addEventListener("click", ev => { ev.preventDefault(); abrirDetalle(Number(l.dataset.ver)); }));
           if (reabrir != null && filas[reabrir]) abrirDetalle(reabrir);
+          else if (irA && irA.dni) { const i = lista.findIndex(x => x.dni_expediente === irA.dni); irA.dni = null; if (i >= 0) abrirDetalle(i); }
         } catch (e) { erroEn(res, e); }
       }
       calcular();
@@ -2633,7 +3006,7 @@
   // =====================================================================
   const RUTAS = { menu: pantallaMenu, alumnado: () => pantallaAlumnado(), probas: pantallaProbas, curso: pantallaCurso, clase: pantallaClase,
                   "probas-dia": pantallaProbasDia, notas: pantallaNotas, programacion: () => pantallaProgramacion(),
-                  pendentes: pantallaPendentes, perfil: pantallaMeuPerfil };
+                  pendentes: pantallaPendentes, perfil: pantallaMeuPerfil, ficha: pantallaFicha };
   let sesion = null;
   function navegar() {
     const id = location.hash.slice(1) || "menu";
