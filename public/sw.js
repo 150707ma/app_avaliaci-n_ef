@@ -5,11 +5,12 @@
 //  · gardar (POST, PATCH, DELETE) non pasa por aquí: se non hai rede, a app pon o gardado nunha cola e envíao despois.
 const APP = "avaliacion-app-v16";
 const DATOS = "avaliacion-datos";
-const ARQUIVOS = ["./", "index.html", "manifest.webmanifest", "iconas/icona-192.png", "iconas/icona-512.png",
-  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"];
+const ARQUIVOS = ["./", "index.html", "manifest.webmanifest", "iconas/icona-192.png", "iconas/icona-512.png"];
+const BIBLIOTECA = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js";
 
 self.addEventListener("install", ev => {
-  ev.waitUntil(caches.open(APP).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
+  // A biblioteca de Supabase vén doutro servidor: se nese momento non se pode descargar, gárdase no primeiro uso
+  ev.waitUntil(caches.open(APP).then(c => c.addAll(ARQUIVOS).then(() => c.add(BIBLIOTECA).catch(() => { }))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", ev => {
   ev.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== APP && k !== DATOS).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -32,5 +33,8 @@ self.addEventListener("fetch", ev => {
   if (url.pathname.includes("/auth/v1/")) return;                       // a sesión nunca se garda
   if (url.pathname.includes("/rest/v1/")) { ev.respondWith(redePrimeiro(req, DATOS)); return; }
   if (url.origin === self.location.origin) { ev.respondWith(redePrimeiro(req, APP)); return; }
-  if (url.hostname === "cdn.jsdelivr.net") ev.respondWith(caches.match(req).then(r => r || fetch(req)));
+  if (url.hostname === "cdn.jsdelivr.net") ev.respondWith(caches.match(req).then(r => r || fetch(req).then(resp => {
+    if (resp.ok) { const copia = resp.clone(); caches.open(APP).then(c => c.put(req, copia)); }
+    return resp;
+  })));
 });
