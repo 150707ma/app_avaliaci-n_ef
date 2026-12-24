@@ -230,6 +230,8 @@
       margin: 12px -16px -16px; padding: 10px 16px; background: var(--tarxeta); border-top: 1px solid var(--borde); border-radius: 0 0 14px 14px; font-size: .9rem; }
     .estado-g.ok { color: var(--ok); } .estado-g.medio { color: var(--medio); } .estado-g.erro { color: var(--erro); }
     .medio { color: var(--medio); }
+    .taboa-xade td.xade { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; }
+    .taboa-xade td { padding-top: 6px; padding-bottom: 6px; }
     .configuracion summary { cursor: pointer; }
     .configuracion .ligazons { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 16px; margin-top: 10px; }
     .configuracion .ligazons a { text-decoration: none; padding: 6px 0; }
@@ -270,7 +272,7 @@
     <div id="contido"></div>
 
     <div class="pe">
-      <span>Grupo 30 · Versión 16 · <a href="#privacidade">Protección de datos</a></span>
+      <span>Grupo 30 · Versión 17 · <a href="#privacidade">Protección de datos</a></span>
       <span id="cola" class="medio"></span>
       <span id="estado">Comprobando a conexión cos datos…</span>
     </div>
@@ -2276,6 +2278,37 @@
     return { uds, nota: mediaPonderada(uds.map(x => [x.nota, Number(x.u.peso_ud)])) };
   }
 
+  // 📝 PASAR A XADE: XADE pide a nota en número enteiro. A regra de redondeo é a que diga a programación do departamento
+  // e lémbrase neste dispositivo. ESO: 1-10 con cualificación en texto; Bacharelato: 0-10 só en número.
+  const CLAVE_REDONDEO = "avaliacionEF.redondeo";
+  const REDONDEOS = { normal: "Redondeo normal (6,5 → 7)", truncar: "Truncar, sen decimais (6,9 → 6)", senSubir: "Redondeo normal, pero sen subir ao aprobado (4,7 → 4)" };
+  const regraRedondeo = () => { try { return localStorage.getItem(CLAVE_REDONDEO) || "normal"; } catch (e) { return "normal"; } };
+  function notaXADE(n, regra, bach) {
+    if (n == null) return null;
+    n = Math.round(n * 100) / 100;   // a mesma nota con dous decimais que se ve na pantalla
+    const e = 1e-9;
+    let r = regra === "truncar" ? Math.floor(n + e) : (regra === "senSubir" && n < 5) ? Math.floor(n + e) : Math.floor(n + 0.5 + e);
+    return Math.max(bach ? 0 : 1, Math.min(10, r));
+  }
+  const cualificacionESO = r => r == null ? "" : r <= 4 ? "Insuficiente" : r === 5 ? "Suficiente" : r === 6 ? "Ben" : r <= 8 ? "Notable" : "Sobresaliente";
+  function vistaXADE(curso, grupo, lista, notaDe, titulo) {
+    const regra = regraRedondeo(), bach = /BAC/i.test(curso);
+    const filas = lista.map((a, i) => { const x = notaDe(i); return { a, ...x, xade: notaXADE(x.nota, regra, bach) }; });
+    const sen = filas.filter(f => f.xade == null).length, prov = filas.filter(f => f.xade != null && !f.pechada).length;
+    return `<div class="caixa">
+      <p class="suave" style="margin-top:0">${esc(grupo)} · ${esc(titulo)} · na mesma orde ca en XADE (por apelidos). ${bach ? "En Bacharelato a nota vai só en número, de 0 a 10." : "Na ESO, de 1 a 10 coa súa cualificación."}</p>
+      <label>Regra de redondeo (a que diga a vosa programación)</label>
+      <select id="xade-redondeo">${Object.entries(REDONDEOS).map(([k, t]) => `<option value="${k}" ${k === regra ? "selected" : ""}>${t}</option>`).join("")}</select>
+      ${sen ? aviso("erro", `${sen} alumno${sen > 1 ? "s" : ""} sen nota: revisa as súas probas e a súa asistencia antes de pasar a XADE.`) : ""}
+      ${prov ? aviso("info", `${prov} nota${prov > 1 ? "s" : ""} aínda sen pechar (provisional${prov > 1 ? "s" : ""}). Mellor pechar o trimestre antes de pasalas, para que o que subes a XADE quede gardado na app.`) : ""}
+      <div class="tabla-envoltorio" style="margin-top:10px"><table class="taboa-xade">
+        <thead><tr><th class="num">Nº</th><th>Apelidos, Nome</th><th class="num">Nota</th><th class="num">XADE</th>${bach ? "" : "<th>Cualificación</th>"}</tr></thead>
+        <tbody>${filas.map((f, i) => `<tr><td class="num suave">${i + 1}</td><td>${esc(nomeLista(f.a))}</td>
+          <td class="num suave">${f.nota == null ? "—" : fmtNum(f.nota)}${f.nota != null && !f.pechada ? ' <span style="font-size:.75rem">prov.</span>' : f.pechada ? " 🔒" : ""}</td>
+          <td class="num xade ${f.xade == null ? "" : f.xade >= 5 ? "ok" : "erro"}">${f.xade ?? "—"}</td>${bach ? "" : `<td>${cualificacionESO(f.xade)}</td>`}</tr>`).join("")}</tbody>
+      </table></div></div>`;
+  }
+
   // 📈 ESTATÍSTICAS DO GRUPO: para a memoria do departamento (non se gardan: saen das notas)
   function estatisticas(curso, grupo, lista, d, porTrim, notaT, finalDe, finais, fal) {
     const st = vals => { const v = vals.filter(x => x != null); if (!v.length) return null;
@@ -2330,7 +2363,8 @@
             <div><label>Que queres ver</label><select id="no-trim">
               ${[1, 2, 3].map(n => `<option value="${n}" ${n === actual ? "selected" : ""}>${n}º trimestre</option>`).join("")}
               <option value="final">Nota final (os 3 trimestres)</option>
-              <option value="estat">📈 Estatísticas do grupo (memoria)</option></select></div>
+              <option value="estat">📈 Estatísticas do grupo (memoria)</option>
+              <optgroup label="📝 Pasar a XADE">${[1, 2, 3].map(n => `<option value="xade${n}">📝 XADE · ${n}º trimestre</option>`).join("")}<option value="xadef">📝 XADE · nota final</option></optgroup></select></div>
           </div>
           <p class="suave" style="margin-bottom:0">As notas calcúlanse soas ao cambiar de grupo ou de vista. Camiño da nota: 👀 diaria, 🏃 probas físicas e 📝 escritas → criterios de avaliación → unidade didáctica → trimestre → nota final.</p>
         </div>
@@ -2373,6 +2407,19 @@
             const html = estatisticas(curso, grupo, lista, d, porTrim, notaT, finalDe, finais, fal);
             res.innerHTML = `<div class="caixa">${html}<div class="accions"><button class="primario" id="no-imp-est">🖨️ Imprimir ou gardar en PDF (memoria)</button></div></div>`;
             $("#no-imp-est").addEventListener("click", () => imprimir(`Estatísticas de Educación Física · ${grupo}`, html));
+            return;
+          }
+          if (vista.startsWith("xade")) {
+            const n = vista === "xadef" ? null : Number(vista.slice(4));
+            const html = () => vistaXADE(curso, grupo, lista, i => {
+              if (n == null) { const f = finais.find(x => x.dni_expediente === lista[i].dni_expediente); return f ? { nota: Number(f.nota), pechada: true } : { nota: finalDe(i), pechada: false }; }
+              const pc = pechada(lista[i], n); return { nota: notaT(i, n), pechada: !!pc };
+            }, n == null ? "Nota final" : `${n}º trimestre`);
+            const pintar = () => {
+              res.innerHTML = html();
+              $("#xade-redondeo").addEventListener("change", e => { try { localStorage.setItem(CLAVE_REDONDEO, e.target.value); } catch (er) { } pintar(); });
+            };
+            pintar();
             return;
           }
           if (vista === "final") {

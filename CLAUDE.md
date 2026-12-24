@@ -52,6 +52,7 @@ está ao día; responder só "Listo" e o estado das tres conexións.
 - Scripts: `supabase/seed.sql` (datos iniciais), `supabase/datos_mais_cursos.sql` (grupos novos), `supabase/datos_faltas.sql`
   e `supabase/datos_unidades_didacticas.sql` (UD, criterios oficiais, pesos e probas prácticas),
   `supabase/datos_ferramentas.sql` (horario, calendario 2026-27, rúbrica de voleibol e incidencias).
+- XADE (v17): Notas → "📝 XADE · trimestre/final": nota enteira na orde de XADE, cualificación (ESO 1-10 con texto; BAC 0-10), regra de redondeo gardada no dispositivo (avaliacionEF.redondeo).
 - Móbil e tablet (v16): lista en tarxetas no móbil (táboa desde 1000 px), gardado automático na lista, marcas e rúbrica, cola sen cobertura en localStorage (avaliacionEF.cola) que se envía soa, service worker public/sw.js (app e últimos datos sen rede; bórrase ao Saír), botóns de 44 px en pantallas táctiles, Intro pasa ao seguinte nas marcas.
 - Inicio (v14): saúdo coa data e o período (trimestre ou día non lectivo), tarxeta grande da clase con progreso da UD, pastillas do día, tres cifras (clases, sen lista, avisos) e menú con iconas de cores.
 - Avisos (v13): faltas sen xustificar, % de faltas, diaria baixa, baixada recente, lesión sen adaptación, roupa e hixiene, incidencias repetidas, probas sen facer, UD sen recuperar e lembrar o peche (constantes AVISO).
