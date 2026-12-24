@@ -155,6 +155,9 @@
     .ini-clase button.ir { position: relative; z-index: 1; width: 100%; margin-top: 16px; background: #fff; color: #155e75; border: 0;
       font-weight: 800; font-size: 1.05rem; padding: 14px; border-radius: 15px; box-shadow: 0 4px 12px rgba(0, 0, 0, .12); }
     .ini-clase button.ir:active { transform: scale(.98); }
+    .ini-clase .botons-proxima { display: flex; gap: 8px; }
+    .ini-clase .botons-proxima button.ir { flex: 1; font-size: .95rem; padding: 12px 8px; }
+    .ini-clase button.ir.secundario { background: rgba(255, 255, 255, .18); color: #fff; box-shadow: none; border: 1px solid rgba(255, 255, 255, .35); }
     .ini-dia { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; margin: 0 0 6px; scrollbar-width: none; }
     .ini-dia::-webkit-scrollbar { display: none; }
     .ini-dia a { flex: 0 0 auto; text-decoration: none; color: var(--texto); background: var(--tarxeta); border: 1px solid var(--borde);
@@ -223,7 +226,7 @@
     <div id="contido"></div>
 
     <div class="pe">
-      <span>Grupo 30 · Versión 14 · <a href="#privacidade">Protección de datos</a></span>
+      <span>Grupo 30 · Versión 15 · <a href="#privacidade">Protección de datos</a></span>
       <span id="estado">Comprobando a conexión cos datos…</span>
     </div>
   </main>
@@ -698,11 +701,15 @@
           <div class="chips"><span>📍 ${esc(c.lugar)}</span>${u ? `<span>📚 UD ${u.numero_ud} · ${esc(u.titulo)}</span>` : ""}${proba ? `<span class="proba">⏱️ Proba: ${esc(proba)}</span>` : ""}</div>
           <p class="obx">🎯 ${esc(proba ? "Sesión de avaliación: a folla de marcas sae debaixo da lista" : c.obxectivo)}</p>
           ${u ? `<div class="ini-progreso"><i style="width:${pct}%"></i></div><span class="prog-txt">Sesión ${nSes} de ${sesUD.length} da unidade</span>` : ""}
-          ${toca.cando !== "outro" ? `<button class="ir" id="ag-ir">📋 ${avaliada(c.grupo, c.data_hora) ? "Revisar a lista" : "Pasar lista agora"}</button>` : ""}
+          ${toca.cando !== "outro" ? `<button class="ir" id="ag-ir">📋 ${avaliada(c.grupo, c.data_hora) ? "Revisar a lista" : "Pasar lista agora"}</button>`
+            : `<div class="botons-proxima"><button class="ir" id="ag-ver">👀 Preparar a sesión</button><button class="ir secundario" id="ag-prog">📚 Ver a UD</button></div>`}
         </div>
         ${doDia.length > 1 ? `<div class="ini-dia">${doDia.map(x => `<a href="#" data-ag="${esc(x.grupo)}|${x.data_hora}" class="${avaliada(x.grupo, x.data_hora) ? "feita" : ""} ${x === c ? "actual" : ""}"><strong>${fmtHora(x.data_hora)}</strong>${esc(x.grupo)}</a>`).join("")}</div>` : ""}`;
       const ir = (grupo, data_hora) => { destino = { tipo: "clase", grupo, data_hora }; location.hash = "#clase"; };
       const b = $("#ag-ir"); if (b) b.addEventListener("click", () => ir(c.grupo, c.data_hora));
+      // Próxima clase (outro día): abrir a sesión para preparala (sen pasar lista) ou a súa UD na programación
+      const bv = $("#ag-ver"); if (bv) bv.addEventListener("click", () => { destino = { tipo: "clase", grupo: c.grupo, data_hora: c.data_hora, abrir: false }; location.hash = "#clase"; });
+      const bp = $("#ag-prog"); if (bp) bp.addEventListener("click", () => { history.pushState(null, "", "#programacion"); pantallaProgramacion(c.grupo, c.numero_ud); });
       caixa.querySelectorAll("[data-ag]").forEach(a => a.addEventListener("click", ev => { ev.preventDefault(); const [g, dh] = a.dataset.ag.split("|"); ir(g, dh); }));
     } catch (e) { caixa.innerHTML = ""; }
   }
@@ -1753,13 +1760,13 @@
           caixa.innerHTML = `<div class="aviso ok"><strong>Sesión programada · ${fmtDataHora(sesion.data_hora)}</strong><br>
             ${u ? `📚 <strong>UD ${u.numero_ud} · ${esc(u.titulo)}</strong> · sesión ${nSes} de ${sesUD.length}<br>` : ""}
             🎯 ${esc(sesion.obxectivo)} · <span class="etiqueta">${esc(sesion.tipo_de_clase)}</span> · 📍 ${esc(sesion.lugar)}</div>
-            ${critD.length ? `<p class="suave" style="margin:6px 0">👀 Hoxe avalías con observación diaria: ${critD.map(c => `<strong>${esc(c.codigo_criterio)}</strong> ${esc(c.criterio_avaliacion.descricion)} (${fmtNum(c.peso)} %)`).join(" · ")}</p>` : ""}
+            ${critD.length ? `<p class="suave" style="margin:6px 0">👀 Nesta sesión avalías con observación diaria: ${critD.map(c => `<strong>${esc(c.codigo_criterio)}</strong> ${esc(c.criterio_avaliacion.descricion)} (${fmtNum(c.peso)} %)`).join(" · ")}</p>` : ""}
             ${doDia.length > 1 ? `<p class="suave">Este día hai ${doDia.length} sesións deste grupo; collín a máis próxima á hora indicada.</p>` : ""}
             <div class="accions"><button class="primario" id="cl-avaliar">Pasar lista e avaliar</button></div>
             <div id="cl-inc"></div>`;
           $("#cl-avaliar").addEventListener("click", () => avaliarClase(grupo, sesion.data_hora));
           pintarIncidencias(grupo, sesion.data_hora);
-          if (ir) { ir = null; avaliarClase(grupo, sesion.data_hora); }
+          if (ir) { const abrir = ir.abrir !== false; ir = null; if (abrir) avaliarClase(grupo, sesion.data_hora); }
           // Sesión de avaliación ("Avaliación: <proba>"): a folla de marcas ou rúbrica vai na mesma pantalla
           if (sesion.obxectivo.startsWith("Avaliación: ")) {
             const nome = sesion.obxectivo.slice("Avaliación: ".length);
