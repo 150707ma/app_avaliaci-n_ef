@@ -168,7 +168,7 @@
     <div id="contido"></div>
 
     <div class="pe">
-      <span>Grupo 30 · Versión 12 · <a href="#privacidade">Protección de datos</a></span>
+      <span>Grupo 30 · Versión 13 · <a href="#privacidade">Protección de datos</a></span>
       <span id="estado">Comprobando a conexión cos datos…</span>
     </div>
   </main>
@@ -631,37 +631,107 @@
     } catch (e) { caixa.innerHTML = ""; }
   }
 
-  // AVISOS: alumnado con 3 ou máis faltas sen xustificar ou coa avaliación diaria media por debaixo de 5 no trimestre actual
-  const AVISO_FALTAS = 3, AVISO_DIARIA = 5;
+  // =====================================================================
+  // ⚠️ AVISOS DO TRIMESTRE ACTUAL: o que un profe de EF quere saber a tempo, calculado soa cos rexistros
+  // (non se garda nada: sae da asistencia, faltas, probas, adaptacións, incidencias e notas)
+  // =====================================================================
+  const AVISO = { faltasSen: 3, pctFaltas: 20, diaria: 5, baixada: 2, diasBaixada: 14, lesion: 3, roupa: 5, incidencias: 2, diasPeche: 7 };
+  const TIPOS_AVISO = {
+    faltas: ["🚫", "faltas sen xustificar"], moitas: ["📅", "moitas faltas"], diaria: ["👀", "diaria baixa"], baixada: ["📉", "baixada recente"],
+    lesion: ["🩹", "lesión sen adaptación"], roupa: ["👕", "roupa e hixiene"], incid: ["⚠️", "incidencias"], probas: ["⏱️", "probas sen facer"], ud: ["🔁", "UD sen recuperar"] };
   async function avisosAlumnado() {
     const caixa = $("#avisos");
     try {
       const tri = await q(db.from("trimestre").select("*").eq("curso_academico", CURSO_ACADEMICO).lte("data_inicio", hoxe()).order("numero", { ascending: false }).limit(1));
       if (!tri.length) return;
-      const t = tri[0], desde = t.data_inicio + "T00:00:00", ata = t.data_fin + "T23:59:59";
+      const t = tri[0], C = CENTRO(), agora = agoraLocal() + ":00";
+      const desde = t.data_inicio + "T00:00:00", ataTri = t.data_fin + "T23:59:59";
       const meus = await q(db.from("rexistra").select("grupo, alumnos(*)").eq("curso_academico", CURSO_ACADEMICO).eq("dni_profe", profeActual.dni));
       if (!meus.length) return;
-      const dnis = meus.map(r => r.alumnos.dni_expediente);
-      const [faltas, asis] = await Promise.all([
-        todas(() => db.from("faltan_a").select("dni_expediente").eq("tipo_de_falta", "Sen xustificar").gte("data_hora", desde).lte("data_hora", ata).in("dni_expediente", dnis)),
-        todas(() => db.from("asisten_a").select("*").gte("data_hora", desde).lte("data_hora", ata).in("dni_expediente", dnis))
+      const dnis = meus.map(r => r.alumnos.dni_expediente), gs = [...new Set(meus.map(r => r.grupo))];
+      const [sesTri, asis, faltas, adap, inc, rea, probas, pechadas, rec, baremo] = await Promise.all([
+        todas(() => db.from("clases_diarias").select("data_hora, grupo, curso, numero_ud, obxectivo").eq("codigo_centro", C).in("grupo", gs).gte("data_hora", desde).lte("data_hora", ataTri).order("data_hora")),
+        todas(() => db.from("asisten_a").select("*").gte("data_hora", desde).lte("data_hora", ataTri).in("dni_expediente", dnis)),
+        todas(() => db.from("faltan_a").select("dni_expediente, data_hora, tipo_de_falta").gte("data_hora", desde).lte("data_hora", ataTri).in("dni_expediente", dnis)),
+        q(db.from("adaptacion").select("dni_expediente, curso, numero_ud").eq("curso_academico", CURSO_ACADEMICO).in("dni_expediente", dnis)),
+        q(db.from("implican").select("dni_expediente, incidencia(data_hora)").in("dni_expediente", dnis)),
+        todas(() => db.from("realizan").select("*").in("dni_expediente", dnis).gte("data", t.data_inicio).lte("data", t.data_fin)),
+        q(db.from("probas").select("*, tipo_de_resultado(*)")),
+        q(db.from("nota_trimestre").select("dni_expediente").eq("curso_academico", CURSO_ACADEMICO).eq("numero", t.numero).in("dni_expediente", dnis)),
+        q(db.from("recuperan").select("*").eq("curso_academico", CURSO_ACADEMICO).in("dni_expediente", dnis)),
+        todas(() => db.from("baremo").select("*"))
       ]);
+      // Programación dos cursos dos meus grupos (para saber que UD xa remataron e calcular a súa nota)
+      const cursos = [...new Set(sesTri.map(x => x.curso))];
+      const prog = t2 => cursos.length ? q(db.from(t2).select("*").eq("curso_academico", CURSO_ACADEMICO).eq("codigo_centro", C).in("curso", cursos)) : [];
+      const [udsT, critT, perT] = await Promise.all([prog("unidade_didactica"), prog("avaliase_con"), prog("pertencen_a")]);
+      const pasadas = sesTri.filter(x => x.data_hora <= agora);
+      const diariaDe = rows => rows.length ? rows.reduce((sm, x) => sm + ITEMS.reduce((ss, [k]) => ss + x[k], 0), 0) / (rows.length * MAX_DIARIA) * 10 : null;
+      const corte = (() => { const x = new Date(hoxe() + "T12:00:00"); x.setDate(x.getDate() - AVISO.diasBaixada); return x.toISOString().slice(0, 10); })();
+      const PREFIXO = "Avaliación: ";
       const lista = meus.map(r => {
-        const a = r.alumnos, d = a.dni_expediente;
-        const nf = faltas.filter(f => f.dni_expediente === d).length;
-        const dias = asis.filter(x => x.dni_expediente === d);
-        const diaria = dias.length ? dias.reduce((s, x) => s + ITEMS.reduce((ss, [k]) => ss + x[k], 0), 0) / (dias.length * MAX_DIARIA) * 10 : null;
-        const motivos = [];
-        if (nf >= AVISO_FALTAS) motivos.push(`${nf} faltas sen xustificar`);
-        if (diaria != null && diaria < AVISO_DIARIA) motivos.push(`diaria ${fmtNum(diaria, 1)}`);
-        return { a, grupo: r.grupo, motivos, nf };
-      }).filter(x => x.motivos.length).sort((x, y) => x.grupo.localeCompare(y.grupo, "gl") || porApelidos(x.a, y.a));
-      if (!lista.length) { caixa.innerHTML = ""; return; }
-      caixa.innerHTML = `<div class="caixa"><details>
-        <summary><strong>⚠️ Avisos (${lista.length})</strong> · ${t.numero}º trimestre: ${AVISO_FALTAS} ou máis faltas sen xustificar ou avaliación diaria por debaixo de ${AVISO_DIARIA}</summary>
-        <div class="tabla-envoltorio" style="margin-top:10px"><table><thead><tr><th>Grupo</th><th>Apelidos, Nome</th><th>Motivo</th></tr></thead>
-        <tbody>${lista.map(x => `<tr><td>${esc(x.grupo)}</td><td>${esc(nomeLista(x.a))}</td><td><span class="erro">${esc(x.motivos.join(" · "))}</span></td></tr>`).join("")}</tbody></table></div>
-      </details></div>`;
+        const a = r.alumnos, d = a.dni_expediente, g = r.grupo, m = [];
+        const sesG = pasadas.filter(x => x.grupo === g);
+        const asA = asis.filter(x => x.dni_expediente === d), faA = faltas.filter(x => x.dni_expediente === d);
+        // 🚫 faltas sen xustificar e 📅 porcentaxe de faltas
+        const nfSen = faA.filter(f => f.tipo_de_falta === "Sen xustificar").length;
+        if (nfSen >= AVISO.faltasSen) m.push(["faltas", `${nfSen} faltas sen xustificar`]);
+        if (sesG.length >= 5 && faA.length / sesG.length * 100 >= AVISO.pctFaltas) m.push(["moitas", `faltou ao ${fmtNum(faA.length / sesG.length * 100, 0)} % das sesións (${faA.length} de ${sesG.length})`]);
+        // 👀 diaria baixa e 📉 baixada nas dúas últimas semanas
+        const diaria = diariaDe(asA);
+        if (diaria != null && diaria < AVISO.diaria) m.push(["diaria", `avaliación diaria ${fmtNum(diaria, 1)}`]);
+        const antes = asA.filter(x => x.data_hora.slice(0, 10) < corte), recente = asA.filter(x => x.data_hora.slice(0, 10) >= corte);
+        if (antes.length >= 3 && recente.length >= 2 && diariaDe(antes) - diariaDe(recente) >= AVISO.baixada)
+          m.push(["baixada", `a diaria baixou de ${fmtNum(diariaDe(antes), 1)} a ${fmtNum(diariaDe(recente), 1)} nas dúas últimas semanas`]);
+        // 🩹 varias sesións seguidas lesionado/a ou exento/a e sen adaptación nesa UD
+        let seguidas = 0, peor = null;
+        sesG.forEach(sx => { const row = asA.find(x => x.data_hora === sx.data_hora);
+          if (!row) return;                                   // se faltou, non corta nin suma
+          if (row.practica !== "Normal") { seguidas++; if (seguidas >= AVISO.lesion) peor = { n: seguidas, sx, tipo: row.practica }; } else seguidas = 0; });
+        if (peor && !adap.some(x => x.dni_expediente === d && x.curso === peor.sx.curso && x.numero_ud === peor.sx.numero_ud))
+          m.push(["lesion", `${peor.tipo.toLowerCase()} ${peor.n} sesións seguidas na UD ${peor.sx.numero_ud} e sen adaptación`]);
+        // 👕 sen roupa axeitada ou sen hixiene
+        const sinRoupa = asA.filter(x => x.roupa_axeitada_hixiene === 0).length;
+        if (sinRoupa >= AVISO.roupa) m.push(["roupa", `${sinRoupa} días sen roupa axeitada ou sen hixiene`]);
+        // ⚠️ incidencias repetidas
+        const nInc = inc.filter(x => x.dni_expediente === d && x.incidencia && x.incidencia.data_hora >= desde && x.incidencia.data_hora <= ataTri).length;
+        if (nInc >= AVISO.incidencias) m.push(["incid", `implicado/a en ${nInc} incidencias`]);
+        // ⏱️ probas que o seu grupo xa fixo e el/ela non
+        const dnisG = new Set(meus.filter(x => x.grupo === g).map(x => x.alumnos.dni_expediente));
+        const feitas = [...new Set([...sesG.filter(x => x.obxectivo.startsWith(PREFIXO)).map(x => x.obxectivo.slice(PREFIXO.length)),
+          ...rea.filter(x => dnisG.has(x.dni_expediente)).map(x => x.nome_proba)])].filter(n => probas.some(p => p.nome_proba === n));
+        const sen = feitas.filter(n => !rea.some(x => x.dni_expediente === d && x.nome_proba === n) && rea.some(x => x.nome_proba === n && dnisG.has(x.dni_expediente)));
+        if (sen.length) m.push(["probas", `sen marca en ${sen.join(", ")}`]);
+        // 🔁 UD xa rematada (a súa última sesión pasou) por debaixo de 5 e sen recuperación
+        const curso = (sesG[0] || {}).curso;
+        udsT.filter(u => u.curso === curso && u.trimestre === t.numero).forEach(u => {
+          const sesUD = sesTri.filter(x => x.grupo === g && x.numero_ud === u.numero_ud);
+          if (!sesUD.length || sesUD[sesUD.length - 1].data_hora > agora) return;
+          const dG = { tri: [t], uds: udsT.filter(x => x.curso === curso), crit: critT.filter(x => x.curso === curso), per: perT.filter(x => x.curso === curso),
+            adap: adap.filter(x => x.curso === curso), probas, baremo, rea, asi: asA, rec: rec.filter(x => x.curso === curso),
+            ses: sesTri.filter(x => x.grupo === g) };
+          const x = notaUD(a, u, dG);
+          if (!x.rec && x.calc != null && x.calc < 5) m.push(["ud", `UD ${u.numero_ud} · ${u.titulo}: ${fmtNum(x.calc, 1)} sen recuperar`]);
+        });
+        return { a, grupo: g, m };
+      }).filter(x => x.m.length).sort((x, y) => x.grupo.localeCompare(y.grupo, "gl") || porApelidos(x.a, y.a));
+      // 📅 Lembrar o peche do trimestre nos grupos que aínda non o teñen pechado
+      const restan = Math.round((new Date(t.data_fin + "T12:00:00") - new Date(hoxe() + "T12:00:00")) / 864e5);
+      const pechados = new Set(pechadas.map(x => x.dni_expediente));
+      const senPechar = gs.filter(g => !meus.some(r => r.grupo === g && pechados.has(r.alumnos.dni_expediente))).sort((x, y) => x.localeCompare(y, "gl"));
+      const peche = restan <= AVISO.diasPeche && senPechar.length
+        ? `<div class="aviso info">📅 ${restan >= 0 ? `Quedan <strong>${restan} día${restan === 1 ? "" : "s"}</strong> para rematar o ${t.numero}º trimestre` : `O ${t.numero}º trimestre rematou o ${fmtData(t.data_fin)}`}
+           e aínda non pechaches as notas de ${senPechar.join(", ")}. <a href="#notas">Ir a Notas</a></div>` : "";
+      const contas = Object.keys(TIPOS_AVISO).map(k => [k, lista.filter(x => x.m.some(y => y[0] === k)).length]).filter(([, n]) => n);
+      caixa.innerHTML = peche + (!lista.length ? "" : `<div class="caixa"><details>
+        <summary><strong>⚠️ Avisos do alumnado (${lista.length})</strong> · ${t.numero}º trimestre<br>
+          <span class="suave" style="font-size:.85rem">${contas.map(([k, n]) => `${TIPOS_AVISO[k][0]} ${TIPOS_AVISO[k][1]} ${n}`).join(" · ")}</span></summary>
+        <div class="tabla-envoltorio" style="margin-top:10px"><table><thead><tr><th>Grupo</th><th>Apelidos, Nome</th><th>Por que</th></tr></thead>
+        <tbody>${lista.map(x => `<tr><td>${esc(x.grupo)}</td><td>${esc(nomeLista(x.a))}</td><td>${x.m.map(([k, txt]) => `${TIPOS_AVISO[k][0]} ${esc(txt)}`).join("<br>")}</td></tr>`).join("")}</tbody></table></div>
+        <p class="suave" style="font-size:.85rem;margin-bottom:0">Cando aparece cada aviso: ${AVISO.faltasSen} ou máis faltas sen xustificar · faltas no ${AVISO.pctFaltas} % das sesións ou máis
+          · diaria por debaixo de ${AVISO.diaria} · a diaria das dúas últimas semanas baixa ${AVISO.baixada} puntos ou máis · ${AVISO.lesion} sesións seguidas lesionado/a ou exento/a sen adaptación na UD
+          · ${AVISO.roupa} días sen roupa axeitada ou hixiene · ${AVISO.incidencias} ou máis incidencias · probas que o grupo xa fixo e el/ela non · UD xa rematada por debaixo de 5 sen recuperación.</p>
+      </details></div>`);
     } catch (e) { caixa.innerHTML = ""; }
   }
 

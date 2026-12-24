@@ -52,6 +52,7 @@ está ao día; responder só "Listo" e o estado das tres conexións.
 - Scripts: `supabase/seed.sql` (datos iniciais), `supabase/datos_mais_cursos.sql` (grupos novos), `supabase/datos_faltas.sql`
   e `supabase/datos_unidades_didacticas.sql` (UD, criterios oficiais, pesos e probas prácticas),
   `supabase/datos_ferramentas.sql` (horario, calendario 2026-27, rúbrica de voleibol e incidencias).
+- Avisos (v13): faltas sen xustificar, % de faltas, diaria baixa, baixada recente, lesión sen adaptación, roupa e hixiene, incidencias repetidas, probas sen facer, UD sen recuperar e lembrar o peche (constantes AVISO).
 - Inicio (v12): "Agora tes clase" (co que está programado e a hora), menú de 4 botóns (Hoxe, Notas, Programación, Alumnado) e Configuración; a proba do día vai dentro da Clase de hoxe; Notas calcúlanse soas.
 - Ferramentas (v11): Pendentes, estatísticas, programación e informe en PDF (imprimir), horario + programación automática,
   recuperacións (RECUPERAN), rúbricas (INDICADOR, ACADAN), incidencias (INCIDENCIA, IMPLICAN), rexistro propio e recuperar contrasinal.
