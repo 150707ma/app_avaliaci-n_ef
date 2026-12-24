@@ -52,7 +52,9 @@ está ao día; responder só "Listo" e o estado das tres conexións.
 - Scripts: `supabase/seed.sql` (datos iniciais), `supabase/datos_mais_cursos.sql` (grupos novos), `supabase/datos_faltas.sql`
   e `supabase/datos_unidades_didacticas.sql` (UD, criterios oficiais, pesos e probas prácticas),
   `supabase/datos_ferramentas.sql` (horario, calendario 2026-27, rúbrica de voleibol e incidencias),
-  `supabase/datos_evolucion.sql` (avaliación inicial de setembro na Course Navette, para ver a evolución).
+  `supabase/datos_evolucion.sql` (avaliación inicial de setembro na Course Navette, para ver a evolución),
+  `supabase/datos_segundo_trimestre.sql` (para a exposición do 13/01/2027: 1º trimestre pechado o 21/12 en todos os grupos,
+  listas de xaneiro ata o 13 ás 10:00 e caso de avisos de Teo Losada Lamas en 1º BAC B, a clase das 11:00).
 - v19: trimestres pechados protexidos: pechar só garda o alumnado sen nota pechada (nunca sobrescribe), rectificación individual no detalle do alumno, aviso 🔒 ao corrixir lista, marcas ou rúbrica dun trimestre pechado.
 - v18: busca rápida de alumno no inicio → ficha (#ficha: contacto, trimestre, últimas sesións, evolución nas probas, incidencias); roles para lesionados/exentos na lista segundo o tipo de UD; importar alumnado pegando a listaxe de XADE; calendario mensual do grupo en Programación; Notas → "🏃 Evolución nas probas físicas"; Curso → ⑤ copiar a programación ao curso seguinte (ou do anterior).
 - XADE (v17): Notas → "📝 XADE · trimestre/final": nota enteira na orde de XADE, cualificación (ESO 1-10 con texto; BAC 0-10), regra de redondeo gardada no dispositivo (avaliacionEF.redondeo).
